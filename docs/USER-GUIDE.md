@@ -288,7 +288,7 @@ there when the sheet closes.
 | **Action** | 8-way D-pad | FIRE / JUMP / USE / ENT buttons | keyboard arcade/shooters — Wolf3D, Keen, Prince of Persia |
 | **Point** | big LEFT / RIGHT mouse buttons | trackball | mouse-only games — Monkey Island, Civilization, Lemmings |
 
-![Game Mode in the Action profile — an 8-way D-pad on the left, and FIRE, JUMP, USE and ENT on the right](screenshots/android-n10-10-game-mode-action.png)
+![Game Mode in the Action profile — an 8-way D-pad on the left, and on the right Y, X, STR, ENT, USE, JUMP, the gold FIRE button, Fn and the digits 1 to 9](screenshots/android-n10-10-game-mode-action.png)
 
 ![Game Mode in the Point & click profile — big LEFT and RIGHT mouse buttons on the left, a trackball on the right](screenshots/android-n10-11-game-mode-point.png)
 
@@ -360,7 +360,7 @@ Press **File**, then **States** next to the game:
 There are five slots. Press **Save** to freeze the game into slot 1, and the
 sheet shows when you did it:
 
-![The sheet with three saved slots — Slot 1 says 12 minutes ago, and Slots 2 and 3 say Yesterday 10:00 and Yesterday 20:00](screenshots/android-n10-19-states-slot.png)
+![The sheet with three saved slots — Slot 1 says 2 minutes ago, and Slots 2 and 3 say Yesterday 10:00 and Yesterday 20:00](screenshots/android-n10-19-states-slot.png)
 
 Close the sheet and the Files panel carries a **Resume** line for the game,
 naming the slot and the moment it was made:
