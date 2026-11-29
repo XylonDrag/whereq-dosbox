@@ -2845,7 +2845,7 @@ clean `C:\>` prompt instead of looping into the game forever.
 | Read by | `DosboxNative.nativeLoadState(path)` |
 | "newest" | the slot with the greatest `lastModified()`; missing and zero-length files are skipped (`newestSlot()`, `WhereqDosboxActivity.kt:361`) |
 | label | *"just now"* under a minute; a relative span while it is the same calendar day; **"Yesterday 21:40"** or *"Nov 25 09:12"* from a previous day on (`relativeSlotTime()`, `WhereqDosboxActivity.kt`) |
-| quick save | the gamepad's SAVE button writes to the first free slot, or the oldest one when they are all full (`nextFreeSlot()`) |
+| quick save | the gamepad's save chip (the floppy-disk icon in the top bar) writes to the first free slot, or the oldest one when they are all full (`nextFreeSlot()`) |
 | durable mirror | the same slot, gzipped, in the folder the user picked — §8.9 |
 
 ▸ **Save is only offered for the game this process is actually running.**
