@@ -37,7 +37,7 @@ the stub calls into C.
 **The CPU side.** `INT n` executes opcode `0xCD` (`src/cpu/cpu.cpp:555`), which
 lands in `CPU_Interrupt()` (`src/cpu/cpu.cpp:550`). In real mode the handler
 pushes flags, CS and EIP, clears IF and TF, and reads the new `CS:IP` out of
-the **interrupt vector table** at `base + (num << 2)` (`src/cpu/cpu.cpp:567-572`).
+the **interrupt vector table** at `base + (num << 2)` (`src/cpu/cpu.cpp:576-580`).
 
 **The BIOS side.** A service installs itself by writing that IVT entry. The
 write goes through `RealSetVec()` (`include/mem.h:205`), and the target is
@@ -309,7 +309,7 @@ a filename and let the stock DOS machinery do the work. Each bundle gets a
 generated `RUN.BAT` (`android/app/src/main/java/com/whereq/dosbox/GameLibrary.kt:528-558`)
 that mounts the drives, changes to the game folder and runs the entry file;
 the launcher appends its DOS path to the emulator's `[autoexec]` section
-(`android/app/src/main/java/com/whereq/dosbox/WhereqDosboxActivity.kt:1125-1129`).
+(`android/app/src/main/java/com/whereq/dosbox/WhereqDosboxActivity.kt:1587-1592`).
 
 So the guest path for starting a game is entirely stock:
 
@@ -389,9 +389,9 @@ DOS gave every program three vectors of its own, stored in its PSP:
 
 | Vector | What it is | Where |
 |---|---|---|
-| **22h** | the terminate address — where to return when the program ends | `include/dos_inc.h:319` |
-| **23h** | the Ctrl-Break handler | `include/dos_inc.h:320` |
-| **24h** | the critical error handler — a disk error, say | `include/dos_inc.h:321` |
+| **22h** | the terminate address — where to return when the program ends | `include/dos_inc.h:321` |
+| **23h** | the Ctrl-Break handler | `include/dos_inc.h:322` |
+| **24h** | the critical error handler — a disk error, say | `include/dos_inc.h:323` |
 
 They are saved when a PSP is created and restored when the program terminates
 (`src/dos/dos_classes.cpp:275-287`). **INT 22h** is set at EXEC time to the
@@ -628,10 +628,10 @@ send a right click — and in most DOS games the right button is *cancel* or
   two never overlap, and the right button is held until that finger lifts
   (`src/gui/sdlmain.cpp:2672-2678`).
 - **The on-screen RMB key**, next to **Tab** on the left pad
-  (`android/app/src/main/java/com/whereq/dosbox/VirtualKeyboardView.kt:253-256`).
+  (`android/app/src/main/java/com/whereq/dosbox/VirtualKeyboardView.kt:282-285`).
   It calls `DosboxNative.nativePushMouseButton()`, which pushes a real
   `SDL_MOUSEBUTTONDOWN`/`UP` for `SDL_BUTTON_RIGHT` into DOSBox's event queue
-  (`android/jni/dosbox_android.cpp:359-386`); the event flows through
+  (`android/jni/dosbox_android.cpp:360-386`); the event flows through
   `GFX_Events()` → `HandleMouseButton()` → `Mouse_ButtonPressed(1)`.
 
 Both are *held* buttons, exactly like the left one. And note the last one is

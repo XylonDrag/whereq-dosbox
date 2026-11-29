@@ -163,7 +163,7 @@ class WhereqDosboxActivity : SDLActivity() {
         // that auto-runs it (see play()): that is the only way to get a clean
         // slate and, crucially, a freshly mounted C: whose directory cache
         // includes the installed bundle. (DOSBox caches the C: listing at mount
-        // time and only re-scans floppies on FindFirst — localDrive.cpp:184 —
+        // time and only re-scans floppies on FindFirst — drive_local.cpp:184 —
         // so an installer that enumerates its files finds nothing otherwise.)
         // Read the pending launch and clear it immediately, so a crash or a
         // force-quit lands back at a clean C:\> prompt instead of looping.

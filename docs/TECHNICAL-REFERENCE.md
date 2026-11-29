@@ -388,7 +388,7 @@ endif()
 
 ### 2.4 The source list
 
-The list in `android/CMakeLists.txt:128-267` mirrors the `*_SOURCES` lists of
+The list in `android/CMakeLists.txt:145-284` mirrors the `*_SOURCES` lists of
 the upstream `src/*/Makefile.am` files. It covers the CPU (all five cores plus
 the dynrec cache), the DOS kernel and all six drive back ends, the FPU, the GUI
 (including `sdl_mapper.cpp` and the new `savestate.cpp`), 37 hardware files
@@ -425,7 +425,7 @@ if(NOT SDL2_FOUND)
 endif()
 ```
 
-The manual fallback (`android/CMakeLists.txt:100-121`) does a
+The manual fallback (`android/CMakeLists.txt:123-137`) does a
 `find_library(… NO_CMAKE_FIND_ROOT_PATH)` / `find_path(…)` and synthesises an
 `IMPORTED` target. **It loses SDL2's `INTERFACE_LINK_LIBRARIES`**, which is
 where the GLES libraries normally come from — so the link line lists
@@ -514,7 +514,7 @@ The **vendored upstream sources** additionally get:
 
 Patching the frozen upstream tree for modern-clang warnings would only add
 noise to every future DOSBox update, so they are switched off **for the
-vendored sources only** (`android/CMakeLists.txt:335-350`).
+vendored sources only** (`android/CMakeLists.txt:375-390`).
 
 Release optimisation:
 
@@ -926,7 +926,7 @@ Everything else in the shell is upstream's, byte for byte. The SDL2 **tarball**
 itself is never patched: `third_party/fetch-sdl2.sh` downloads the pristine
 release, and only the Java shell above differs.
 
-`WhereqDosboxActivity` (`android/app/src/main/java/com/whereq/dosbox/WhereqDosboxActivity.kt:58`)
+`WhereqDosboxActivity` (`android/app/src/main/java/com/whereq/dosbox/WhereqDosboxActivity.kt:68`)
 extends `SDLActivity` and overrides four hooks:
 
 | Hook | Value | Why |
@@ -976,10 +976,10 @@ Two Android-specific details in `src/gui/sdlmain.cpp` matter:
   the mouse-mapping rectangle.
 
   ▸ The app layer deliberately does **not** resize the surface
-  (`WhereqDosboxActivity.kt:124-128`): changing the `SurfaceView` size breaks
+  (`WhereqDosboxActivity.kt:154-158`): changing the `SurfaceView` size breaks
   DOSBox's Android texture renderer and the screen goes black. The keyboard
   instead derives the same geometry independently in Kotlin
-  (`VirtualKeyboardView.kt:161`) and uses only the letterbox bars beside the
+  (`VirtualKeyboardView.kt:183-190`) and uses only the letterbox bars beside the
   picture.
 
   ▸ **The rejected alternative: `SDL_RenderSetLogicalSize()`.** The obvious
@@ -1137,7 +1137,7 @@ benchmarks.
 ### 4.5 The configuration
 
 The app writes `dosbox.conf` from an asset template on **every boot**
-(`WhereqDosboxActivity.kt:886-919`), so a shipped change always takes effect
+(`WhereqDosboxActivity.kt:1570-1593`), so a shipped change always takes effect
 and the file cannot drift. The only thing the app overrides is the CPU core
 the user picked:
 
@@ -1288,12 +1288,12 @@ overlap.
 
 The on-screen **RMB** key sends the same right click at the *current* cursor
 position, through `DosboxNative.nativePushMouseButton()`
-(`android/jni/dosbox_android.cpp:359` → `Mouse_ButtonPressed()` /
+(`android/jni/dosbox_android.cpp:370-374` → `Mouse_ButtonPressed()` /
 `Mouse_ButtonReleased()`). It is a held button as well: the finger down
 presses it, the finger up releases it.
 
 SDL's own synthesis is switched off with
-`SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0")` (`sdlmain.cpp:3383`), otherwise
+`SDL_SetHint(SDL_HINT_TOUCH_MOUSE_EVENTS, "0")` (`src/gui/sdlmain.cpp:3413`), otherwise
 the mouse would be moved twice.
 
 ▸ **The relative-mouse trap.** DOSBox captures the mouse when it goes
@@ -2541,13 +2541,13 @@ The three files that carry the whole launcher:
 </details>
 
 ▸ **The slot files are outside the C: mount.** They live under `noBackupFilesDir`
-(`WhereqDosboxActivity.kt:386`), not under `filesDir`, so they never appear
+(`SaveStore.kt:44-45`), not under `filesDir`, so they never appear
 inside DOS — a `DIR` in the emulator does not list 16 MB of save states — and
 they are excluded from the cloud backup, because a slot is a copy of the machine
 and the game's own save files are the real data.
 
 ▸ **The folder names are `G1`, `G2`, … and the index is never reused.**
-`nextIndex()` (`GameLibrary.kt:436`) scans the directory for the highest `G<n>`
+`nextIndex()` (`GameLibrary.kt:574`) scans the directory for the highest `G<n>`
 and takes the next one. A deleted game therefore never takes the folder of an
 older one, and the DOS paths recorded in the manifest stay valid.
 
@@ -2558,7 +2558,7 @@ is typed have to spell it identically, or DOSBox answers *"Illegal command"*.
 
 ### 8.2 Picking the archive
 
-`pickZipFile()` (`WhereqDosboxActivity.kt:550`) opens the system document
+`pickZipFile()` (`WhereqDosboxActivity.kt:1062`) opens the system document
 picker:
 
 | Detail | Value | Why |
@@ -2582,7 +2582,7 @@ filtered out by the type list alone.
 
 ### 8.3 ▸ Installing: the three guards
 
-`GameLibrary.install()` (`GameLibrary.kt:117`) unpacks the archive with
+`GameLibrary.install()` (`GameLibrary.kt:180`) unpacks the archive with
 `ZipInputStream`. Three guards run while it does:
 
 ![8.3 ▸ Installing: the three guards](diagrams/tr19-8-3-installing-the-three-guards.svg)
@@ -2633,7 +2633,7 @@ install leaves nothing behind.
 
 DOSBox turns every name it is given into upper case, cuts it down to eight
 characters plus three and drops the spaces
-(`GameLibrary.dosName()`, `GameLibrary.kt:551`). A program that asks for
+(`GameLibrary.dosName()`, `GameLibrary.kt:689`). A program that asks for
 `RESOURCE.CFG` therefore ends up at `RESOURC.CFG` — so the app writes the files
 under exactly that name.
 
@@ -2663,20 +2663,20 @@ Two rules make this safe:
   emulator — but it stays on disk with its original name, which is better than
   renaming it to something that would collide with another file.
 * **A collision gets a number, not an overwrite.** `uniqueName()`
-  (`GameLibrary.kt:591`) truncates the base to six characters and appends
+  (`GameLibrary.kt:729`) truncates the base to six characters and appends
   `~1`, `~2`, … up to `~99`. Two files that both want to be `LONG.CFG` both
   survive.
 
 ▸ **Why the name has to be right at install time.** DOSBox caches the
 directory listing of a drive when it mounts it, and only re-scans floppies on
-`FindFirst` (`localDrive.cpp:184`). A bundle installed *after* the boot is
+`FindFirst` (`drive_local.cpp:184-185`). A bundle installed *after* the boot is
 therefore invisible to a program that enumerates the drive — but a file whose
 name DOSBox can spell without a listing is found anyway. The 8.3 name is not
 cosmetic; it is the reason an installer inside the game finds its own data.
 
 ### 8.5 ▸ The entry-point heuristic
 
-`detectEntryPoint()` (`GameLibrary.kt:278`) picks the file that most likely
+`detectEntryPoint()` (`GameLibrary.kt:416`) picks the file that most likely
 starts the game. Only the **root** of the bundle is considered first — a start-up
 file deeper in the tree is data, not the entry point.
 
@@ -2723,7 +2723,7 @@ no custom script.
 
 ### 8.6 `RUN.BAT` and the `[autoexec]`
 
-Every bundle gets a `RUN.BAT` (`writeRunBat()`, `GameLibrary.kt:390`):
+Every bundle gets a `RUN.BAT` (`writeRunBat()`, `GameLibrary.kt:528`):
 
 ```
 @ECHO OFF
@@ -2749,7 +2749,7 @@ resolves to the app's files directory. Mounting A: and B: is harmless for a game
 that never touches them.
 
 ▸ `RUN.BAT` is written in **ISO-8859-1 with CRLF line endings**
-(`GameLibrary.kt:432`) — DOS line endings, and the code page DOSBox boots with.
+(`GameLibrary.kt:568-570`) — DOS line endings, and the code page DOSBox boots with.
 A UTF-8 file would be read by DOS as the code page's characters, and the LF-only
 endings confuse the DOS command interpreter.
 
@@ -2758,7 +2758,7 @@ generated configuration whose `[autoexec]` ends with `mount c .` and `c:`, and
 the auto-start line is **appended** to it:
 
 ```kotlin
-// WhereqDosboxActivity.kt:903
+// WhereqDosboxActivity.kt:1589-1590
 val autostart = "\r\nC:\\" + GameBundle.DOS_GAMES_DIR + "\\" +
     pendingLaunch + "\\RUN.BAT\r\n"
 ```
@@ -2780,7 +2780,7 @@ val autostart = "\r\nC:\\" + GameBundle.DOS_GAMES_DIR + "\\" +
 </details>
 
 ▸ The configuration is **regenerated from the asset on every boot**
-(`writeConfig()`, `WhereqDosboxActivity.kt:886`), so the shipped settings always
+(`writeConfig()`, `WhereqDosboxActivity.kt:1570`), so the shipped settings always
 take effect and the file cannot drift. The one thing that survives is the CPU
 core the user picked in the settings, which is written into the template by
 `applyCpuCore()` (a `(?m)^core=.*$` replacement). A hand-edited `dosbox.conf`
@@ -2788,7 +2788,7 @@ would be lost — that is a deliberate trade, documented in the method's comment
 
 ### 8.7 ▸ Why a relaunch, and not "type the command"
 
-`play()` (`WhereqDosboxActivity.kt:754`) does **not** type into the running
+`play()` (`WhereqDosboxActivity.kt:1311`) does **not** type into the running
 DOSBox. It tears the process down and boots a fresh one:
 
 ![8.7 ▸ Why a relaunch, and not "type the command"](diagrams/tr23-8-7-why-a-relaunch-and-not-type-the-command.svg)
@@ -2832,7 +2832,7 @@ The DOS files live in the persistent app directory, so the *game's* save files
 survive the relaunch. Only the machine is thrown away.
 
 ▸ The pending launch is **read and cleared immediately** in `onCreate()`
-(`WhereqDosboxActivity.kt:141`), so a crash or a force-quit lands back at a
+(`WhereqDosboxActivity.kt:170-176`), so a crash or a force-quit lands back at a
 clean `C:\>` prompt instead of looping into the game forever.
 
 ### 8.8 The save-state slots
@@ -2843,7 +2843,7 @@ clean `C:\>` prompt instead of looping into the game forever.
 | File | `slot<n>.sav`, n = 1..5 (`SaveStore.STATE_SLOTS = 5`) |
 | Written by | `DosboxNative.nativeSaveState(path)` — the §5 machine |
 | Read by | `DosboxNative.nativeLoadState(path)` |
-| "newest" | the slot with the greatest `lastModified()`; missing and zero-length files are skipped (`newestSlot()`, `WhereqDosboxActivity.kt:361`) |
+| "newest" | the slot with the greatest `lastModified()`; missing and zero-length files are skipped (`newestSlot()`, `WhereqDosboxActivity.kt:520-534`) |
 | label | *"just now"* under a minute; a relative span while it is the same calendar day; **"Yesterday 21:40"** or *"Nov 25 09:12"* from a previous day on (`relativeSlotTime()`, `WhereqDosboxActivity.kt`) |
 | quick save | the gamepad's save chip (the floppy-disk icon in the top bar) writes to the first free slot, or the oldest one when they are all full (`nextFreeSlot()`) |
 | durable mirror | the same slot, gzipped, in the folder the user picked — §8.9 |
@@ -2934,7 +2934,7 @@ also shows whether a folder is set.
 
 Some DOS games need several resident drivers before the main program (the
 graphics and font TSRs of the Chinese and KOEI releases). The "Launch…" editor
-(`GameLauncherView.showLaunchEditor()`, `GameLauncherView.kt:359`) lets the user
+(`GameLauncherView.showLaunchEditor()`, `GameLauncherView.kt:449`) lets the user
 write the DOS commands that run after the `CD`:
 
 ![8.10 The launch editor](diagrams/tr25-8-10-the-launch-editor.svg)
@@ -2963,7 +2963,7 @@ never grows as lines are added: the chips below never shift, and the dialog
 stays short enough for a landscape screen.
 
 The result is stored in the manifest as the bundle's `launch` field and written
-into `RUN.BAT` as the custom script (`setLaunch()`, `GameLibrary.kt:351`):
+into `RUN.BAT` as the custom script (`setLaunch()`, `GameLibrary.kt:489`):
 
 ```
 @ECHO OFF
@@ -3049,7 +3049,7 @@ DOS input.
 
 </details>
 
-Three properties of the overlay view (`VirtualKeyboardView.kt:134-146`):
+Three properties of the overlay view (`VirtualKeyboardView.kt:161-178`):
 
 | Property | Value | Why |
 |---|---|---|
@@ -3069,7 +3069,7 @@ The DOS picture is 4:3 and fills the height in landscape, so the width of each
 side bar is:
 
 ```kotlin
-// VirtualKeyboardView.kt:161
+// VirtualKeyboardView.kt:184
 val barWidth = if (w > h) maxOf(0, (w - h * 4 / 3) / 2) else 0
 ```
 
@@ -3243,14 +3243,14 @@ tapping it again switches back (`showLayer()` is called with the other layer).
       │  ACTION_DOWN ─► keyDown(keyName, kind)
       │  ACTION_UP   ─► keyUp(keyName, kind)
       ▼
-  push(keyName, pressed)                 VirtualKeyboardView.kt:930
+  push(keyName, pressed)                 VirtualKeyboardView.kt:1088
       │  scancode = scancodeOf(keyName)  ← cached in `scancodes`
       │      └─► DosboxNative.nativeScancodeFromName(name)   (the first time)
       │              └─► JNI: the key_name_map table → SDL_Scancode
       ▼
   DosboxNative.nativePushKey(scancode, pressed)
       │
-      ▼  JNI (android/jni/dosbox_android.cpp:272)
+      ▼  JNI (android/jni/dosbox_android.cpp:284-307)
   SDL_Event ev
       ev.type           = SDL_KEYDOWN / SDL_KEYUP
       ev.key.keysym.scancode = the scancode
@@ -3294,7 +3294,7 @@ indistinguishable to the guest (§10.7).
 
 ▸ **A press before SDL is up is dropped.** `nativePushKey` checks
 `SDL_WasInit(SDL_INIT_VIDEO)` and returns `false` when SDL has not started yet
-(`dosbox_android.cpp:283`). The keyboard logs *"could not push <key> down"* and
+(`dosbox_android.cpp:295-297`). The keyboard logs *"could not push <key> down"* and
 carries on.
 
 ▸ **The keys use a raw touch listener, not a click listener.** A click cannot
@@ -3364,14 +3364,14 @@ A short tap arms the modifier for the next key; a longer hold behaves like a
 physical key.
 
 ▸ **A modifier applies to exactly one key.** After an ordinary key is typed,
-`releaseModifiers(force = false)` runs (`VirtualKeyboardView.kt:896`): every
+`releaseModifiers(force = false)` runs (`VirtualKeyboardView.kt:987-988`): every
 armed modifier that no finger is holding is released, and one that *is* being
 held is marked `usedWhileHeld` and stays down.
 
 A **shifted** key (`kind = s`) does not go through the armed model at all: it
 pushes Shift down, pushes the key, and on the release pushes the key up and
 Shift up — but only if Shift was not armed or held independently
-(`VirtualKeyboardView.kt:846-891`).
+(`VirtualKeyboardView.kt:937-986`).
 
 ### 9.6 ▸ The stuck-key rule
 
@@ -3381,7 +3381,7 @@ carried the pressed keys are about to disappear, so their `ACTION_UP` will
 forever. A rotation in the middle of a held key would therefore leave the
 guest with a stuck key.
 
-The rebuild releases everything first (`rebuildControls()`, `VirtualKeyboardView.kt:172`):
+The rebuild releases everything first (`rebuildControls()`, `VirtualKeyboardView.kt:178`):
 
 ![9.6 ▸ The stuck-key rule](diagrams/tr32-9-6-the-stuck-key-rule.svg)
 
@@ -3874,7 +3874,7 @@ by driving the release APK on an emulator.
 | The register replay is **not** exact | 6.8 | the same file loaded by a build with the exact snapshot disabled | `… OPL chip replayed: … attack … phase=80000000 … vol=000001ff … lfo=00000000` |
 | The chip struct is 5176 bytes | 6.2 | a compile-time probe (`sizeof`) | see §11.4 |
 | The OPL has **two ports** (388h/389h) | 6.1, App. A | a test program that wrote both bytes to 388h programmed nothing | the chip stayed idle in `release` — the bug that was found and fixed |
-| The save-state file is a fixed-order block sequence | 5.4 | the source of `do_save()` / `do_load()` read against the payload-size function | `src/gui/savestate.cpp:257-294` vs `:147` |
+| The save-state file is a fixed-order block sequence | 5.4 | the source of `do_save()` / `do_load()` read against the payload-size function | `src/gui/savestate.cpp:270-308` vs `:159` |
 | The restore is a **dependency order**, not an arbitrary one | 7.4 | the DOS block re-opens files through the drive it restores | `src/dos/dos_state.cpp` |
 | The OPL block must be **consumed** even in the fallback | 6.6 | a fallback build mis-read the DOS block behind it | the file-cursor desync that was found and fixed |
 | A **stuck key** survives a layout rebuild | 9.6 | the key-down/up state is tracked explicitly and released on a rebuild | `VirtualKeyboardView.kt:172-180` |
@@ -3882,9 +3882,9 @@ by driving the release APK on an emulator.
 | The mouse block is **stable configuration only** | 5.5 | the block was slimmed in 1.0.0.12 after restoring the volatile half wedged mouse-driven games, and then grown again to the whole configuration the guest cannot rebuild | the event queue and the interrupt flags are cleared on load, not restored; the cursor shape and hotspot are restored |
 | An **old state** is refused, not misread | 5.4 | loading a slot written by 1.0.0.10 (version 7) into the version-8 build | *"That save file is damaged"* |
 | An **older slot** is refused by this build | 5.4 | loading a slot written by 1.0.0.11 (version 8) into 1.0.0.12 | *"That save file is damaged"* — the version is checked before the payload size |
-| The three keyboard layouts follow from the geometry | 9.2 | the width formula and the two thresholds | `VirtualKeyboardView.kt:161-167`; measured on the emulator at 420 dpi (§9.8) |
-| The bundle names are rewritten to DOS 8.3 | 8.4 | the naming function read against DOSBox's own name handling | `GameLibrary.kt:551` vs `localDrive.cpp` |
-| A **relaunch** is needed, not a typed command | 8.7 | DOSBox caches the drive listing at mount time | `localDrive.cpp:184`, quoted in `WhereqDosboxActivity.kt:130-136` |
+| The three keyboard layouts follow from the geometry | 9.2 | the width formula and the two thresholds | `VirtualKeyboardView.kt:184-189`; measured on the emulator at 420 dpi (§9.8) |
+| The bundle names are rewritten to DOS 8.3 | 8.4 | the naming function read against DOSBox's own name handling | `GameLibrary.kt:689` vs `drive_local.cpp` |
+| A **relaunch** is needed, not a typed command | 8.7 | DOSBox caches the drive listing at mount time | `drive_local.cpp:184-185`, quoted in `WhereqDosboxActivity.kt:162-167` |
 | The build produces **three ABIs** | 2.2 | the ABI list is verified in CI and the `.so` files are listed in the APK | `.github/workflows/ci.yml`, the ABI verification step |
 | The APK is **signed** with the release key | 3.5 | `apksigner verify --print-certs` | cert SHA-256 `b16b480d5a1ff6d35baff0b15fa3fc4b0ee815e500861fbff1b062c9bf7d3933` |
 | The **Konami code** enters Game Mode | 10.8 | the ten tokens typed on the emulator's keyboard, with the detector's own log line | `konami feed 'up' … 'B' 'A'` → `KONAMI MATCH`, and the pads flip to the gamepad |
@@ -4458,7 +4458,7 @@ register addresses nothing"**.
 
 ### A.5 The register cache
 
-`Module::cache` is a `Bit8u[512]` (`src/hardware/adlib.h:118`):
+`Module::cache` is a `Bit8u[512]` (`src/hardware/adlib.h:158`):
 
 * `cache[0x00..0xFF]` — the first bank,
 * `cache[0x100..0x1FF]` — the second bank (`reg | 0x100`).
@@ -4498,7 +4498,7 @@ those bits set.
 
 The file is a fixed-order sequence of raw blocks. There is **no framing** — the
 order *is* the format, and the total size is computed by
-`expected_payload_size()` (`src/gui/savestate.cpp:147`).
+`expected_payload_size()` (`src/gui/savestate.cpp:159`).
 
 ### B.1 The header (24 bytes)
 
@@ -4519,27 +4519,27 @@ same SVGA card. A mismatch is `SAVESTATE_ERR_MISMATCH`.
 
 | # | Block | Size | Written by | § |
 |---|---|---|---|---|
-| 1 | `cpu_regs` | `sizeof(cpu_regs)` | `src/gui/savestate.cpp:259` | 5.5 |
-| 2 | `cpu` (the `CPUBlock`) | `sizeof(cpu)` | `:260` | 5.5 |
-| 3 | `Segs` | `sizeof(Segs)` | `:261` | 5.5 |
-| 4 | `paging.cr3` | 4 | `:263` | 5.5 |
-| 5 | `paging.cr2` | 4 | `:264` | 5.5 |
-| 6 | `paging.base.page` | `sizeof(...)` | `:265` | 5.5 |
-| 7 | `paging.base.addr` | `sizeof(...)` | `:266` | 5.5 |
-| 8 | `paging.enabled` | `sizeof(...)` | `:267` | 5.5 |
-| 9 | `paging.firstmb` | `sizeof(paging.firstmb)` | `:272` | 5.5 |
-| 10 | guest RAM | `mem_pages * 4096` | `:274` | 5.5 |
-| 11 | `vga` | `sizeof(vga)` | `:276` | 5.5, 5.6 |
-| 12 | `vga.mem.linear` | `vmemsize` | `:278` | 5.5 |
-| 13 | `vga.fastmem` | `vmemsize * 2` | `:282` | 5.5 |
-| 14 | the clock | `sizeof(double)` | `:285` | 5.5 |
-| 15 | PIC | `PIC_StateSize()` | `:287` | 5.5 |
-| 16 | TIMER | `TIMER_StateSize()` | `:288` | 5.5 |
-| 17 | `fpu` | `sizeof(fpu)` | `:290` | 5.5 |
-| 18 | SPKR (the PC speaker) | `SPKR_StateSize()` | `:291` | 6.7 |
+| 1 | `cpu_regs` | `sizeof(cpu_regs)` | `src/gui/savestate.cpp:272` | 5.5 |
+| 2 | `cpu` (the `CPUBlock`) | `sizeof(cpu)` | `:273` | 5.5 |
+| 3 | `Segs` | `sizeof(Segs)` | `:274` | 5.5 |
+| 4 | `paging.cr3` | 4 | `:276` | 5.5 |
+| 5 | `paging.cr2` | 4 | `:277` | 5.5 |
+| 6 | `paging.base.page` | `sizeof(...)` | `:278` | 5.5 |
+| 7 | `paging.base.addr` | `sizeof(...)` | `:279` | 5.5 |
+| 8 | `paging.enabled` | `sizeof(...)` | `:280` | 5.5 |
+| 9 | `paging.firstmb` | `sizeof(paging.firstmb)` | `:285` | 5.5 |
+| 10 | guest RAM | `mem_pages * 4096` | `:287` | 5.5 |
+| 11 | `vga` | `sizeof(vga)` | `:289` | 5.5, 5.6 |
+| 12 | `vga.mem.linear` | `vmemsize` | `:291` | 5.5 |
+| 13 | `vga.fastmem` | `vmemsize * 2` | `:295` | 5.5 |
+| 14 | the clock | `sizeof(double)` | `:298` | 5.5 |
+| 15 | PIC | `PIC_StateSize()` | `:300` | 5.5 |
+| 16 | TIMER | `TIMER_StateSize()` | `:301` | 5.5 |
+| 17 | `fpu` | `sizeof(fpu)` | `:303` | 5.5 |
+| 18 | SPKR (the PC speaker) | `SPKR_StateSize()` | `:304` | 6.7 |
 | 19 | OPL — the module | `sizeof(mode)+sizeof(reg)+sizeof(ctrl)+512` | `adlib.cpp:743` | 6.5 |
 | 20 | OPL — the chip | `sizeof(DBOPL::Chip)` = 5176 | `dbopl.cpp:1594` | 6.3 |
-| 21 | DOS | `DOS_StateSize()` | `:294` | 7 |
+| 21 | DOS | `DOS_StateSize()` | `:308` | 7 |
 
 The OPL module block (19) is the register cache plus the addressing latch and
 the run-time mode; the chip block (20) is the exact snapshot, **written
@@ -4719,12 +4719,12 @@ Each one is a *silent* failure — no error, just something that does not work.
 | `core` / `cycles` config keys | live in the **`[cpu]`** section, not in `[dosbox]` | putting them in `[dosbox]` is silently ignored → the default 3000 cycles/ms throttle stays on → the benchmark measures the throttle, not the core (§4.4) |
 | `mount c <dir>` | does **not** switch the current drive | DOS file names must carry an explicit drive letter (`C:\OUT.TXT`); without one they land on the unmounted A: drive and the creation fails silently |
 | `int 21h AH=09` | the string must be `$`-terminated | a missing `$` makes DOSBox scan memory until it finds one → the emulator appears to hang with no CPU usage |
-| the cycle limiter | `TIMER_AddTick()` (`src/hardware/pic.cpp:539`) gives the CPU `CPU_CycleMax` cycles and advances the virtual clock by one emulated millisecond | the emulated clock advances **per `CPU_CycleMax` instructions**, not per host millisecond |
+| the cycle limiter | `TIMER_AddTick()` (`src/hardware/pic.cpp:569`) gives the CPU `CPU_CycleMax` cycles and advances the virtual clock by one emulated millisecond | the emulated clock advances **per `CPU_CycleMax` instructions**, not per host millisecond |
 | the default budget | `CPU_CycleMax = 3000` (`src/cpu/cpu.cpp:53`) | real-time DOS needs **3 000 000 instructions/s** (§2.12) |
-| `execvp` / `execlp` | `src/gui/sdlmain.cpp:2839, 2863, 2870, 2902` — the `-host`, `-editconf` and restart paths | these re-exec the binary and must be compiled out on Android; the CMake project does not link them |
+| `execvp` / `execlp` | `src/gui/sdlmain.cpp:3137, 3161, 3168, 3200` — the `-host`, `-editconf` and restart paths | these re-exec the binary and must be compiled out on Android; the CMake project does not link them |
 | `C_DIRECTSERIAL` | `configure.ac` defines `LINUX` for `*-*-linux*`, which matches `aarch64-linux-android` | the termios/ioctl serial support has to be disabled **explicitly** — the autoconf build would enable it on Android (§2.6) |
 | `C_DYNREC` | `configure.ac:480` enables it whenever `c_targetcpu == "arm"` (which includes aarch64 and armv7l) | it must be **off** on Android: it needs a GCC plugin (not buildable with NDK clang) and Android 10+ forbids executing writable memory (§2.7) |
-| the drive listing cache | a local drive caches its directory listing at mount time and only re-scans a floppy on `FindFirst` (`src/dos/localDrive.cpp:184`) | a bundle installed after the boot is invisible to a program that enumerates the drive — which is why a launch is a **relaunch** (§8.7) |
+| the drive listing cache | a local drive caches its directory listing at mount time and only re-scans a floppy on `FindFirst` (`src/dos/drive_local.cpp:184-185`) | a bundle installed after the boot is invisible to a program that enumerates the drive — which is why a launch is a **relaunch** (§8.7) |
 | the interrupt stubs | the host handler of an "extra callback" (`FE 38`) runs **inside** that instruction, and the `IRET` behind it pops the shadow registers | a restore that lands between the two replaces the stack the `IRET` pops from (§5.3, gate 3) |
 | `hlt.old_decoder` | a **function pointer** into the CPU core | it is meaningless in another process and must not be restored from a file (§5.5, §5.6) |
 
