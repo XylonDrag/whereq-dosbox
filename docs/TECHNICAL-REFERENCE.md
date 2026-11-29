@@ -3501,7 +3501,7 @@ a **WhereQ-only** feature — nothing in `src/` or `include/` knows it exists,
 and that is deliberate (§10.7).
 
 The whole feature is one Kotlin file,
-`android/app/src/main/java/com/whereq/dosbox/GameModeView.kt` (1042 lines),
+`android/app/src/main/java/com/whereq/dosbox/GameModeView.kt` (1356 lines),
 plus the hosting in `WhereqDosboxActivity.kt`.
 
 ```
@@ -3519,7 +3519,7 @@ plus the hosting in `WhereqDosboxActivity.kt`.
 ### 10.1 The shape: three profiles over one skeleton
 
 One layout is built for each pad — a top bar, an upper row, a big centre
-control and a bottom row (`GameModeView.kt:184`) — and the **profile** only
+control and a bottom row (`GameModeView.kt:282`) — and the **profile** only
 changes the labels and the centre control. The DOS picture is never touched:
 switching profile rebuilds the two pads and nothing else.
 
@@ -3531,7 +3531,7 @@ switching profile rebuilds the two pads and nothing else.
 
 The profile is chosen from the gold button in the top-left corner: a **tap**
 cycles it, a **long press** opens a picker with the three profiles plus the
-remap entry (`GameModeView.kt:324`). The D-pad output mode is a chip in the
+remap entry (`GameModeView.kt:468`). The D-pad output mode is a chip in the
 bottom row of the left pad — **ARROWS**, **NUMPAD** or **WASD**. The chip
 carries the name of the mode, so the bar is rebuilt when the mode changes
 (`setDpad()`), and the mode remembered for the game is restored **before** the
@@ -3547,6 +3547,41 @@ names out beside the letters (*"H — Hybrid (D-pad + trackball)"*). One glyph
 fits any pad. The button also carries a `contentDescription` naming the
 profile, because a letter on its own says nothing to a screen reader.
 
+**The top bar has three chips.** It is the one row a player reads a hundred
+times an hour without reading, so it is the row that has to be right:
+
+| chip | face | what it does |
+|---|---|---|
+| profile | the gold button, one capital | tap cycles the profile, long press opens the picker |
+| save | the floppy-disk mark, on green | tap quick-saves, long press opens the Save states sheet |
+| ESC | **ESC** over *menu* | presses the Escape key in the guest (§10.7) |
+
+The row **stops dividing itself** (`fitted()`). The two short chips — the save
+icon and ESC — take only the width they need, and the profile chip takes what
+is left over. Nothing is cut, because nothing is handed a share of a fixed
+pie. That is what 1.0.0.21 fixed: before it the three chips shared the row
+**by weight** (1.5, 1.1 and 0.8), and on a 230 dp pad every chip got a slice
+too small for its own text — the gold button lost the arrow after *HYBRID*,
+and **ESC was cut down to "ES"**.
+
+A label that still does not fit now **shrinks** instead of being cut
+(`shrinkToFit()`), and the top-bar chips carry a larger inset than the wide
+keys below, whose text was touching their edges.
+
+▸ **The save chip is the gamepad's own way into the save states.** Until
+1.0.0.20, saving a state from Game Mode meant typing the Konami code
+backwards to get back to the keyboard, opening the launcher and finding the
+game. The chip's face is the standard floppy-disk mark, drawn as a vector and
+tinted in code to the chip's own text colour, so it belongs to the game's
+monochrome palette instead of arriving as a coloured emoji — the word *SAVE*
+took more room than the button needed, and the room went to the other two
+chips. A **tap** freezes the running machine into the first free slot (the
+oldest one when all five are full, so the four newest saves survive); a
+**long press** floats the **Save states** sheet over the gamepad, with the
+game still running behind it. The sheet is a dialog of its own, so it can
+float over the gamepad on its own — the Files panel behind it would only hide
+the game the player is in the middle of.
+
 The two face buttons at the top right are **Y** and **X**. They are not
 remappable, and they are not decoration: they answer the *Quit? (Y/N)* prompt
 of a DOS game, and they are the last two tokens of the exit code (§10.8).
@@ -3557,24 +3592,24 @@ The pads live in the letterbox bars beside the 4:3 DOS picture, and the bar
 width is computed the same way as in §9.2:
 
 ```kotlin
-val barWidth = if (w > h) maxOf(0, (w - h * 4 / 3) / 2) else 0   // GameModeView.kt:146
+val barWidth = if (w > h) maxOf(0, (w - h * 4 / 3) / 2) else 0   // GameModeView.kt:243
 ```
 
 Two differences from the keyboard:
 
 - the pad is **capped** at `DP_MAX_PAD_WIDTH` (230 dp) so the controls do not
-  stretch across a wide screen (`GameModeView.kt:171`);
+  stretch across a wide screen (`GameModeView.kt:269`);
 - below `DP_MIN_PAD_WIDTH` (120 dp) there is no room for a gamepad at all, so
   the view shows one line — *"Rotate to landscape for Game Mode — press Back
-  for the keyboard"* (`GameModeView.kt:156-169`). Game Mode is a landscape
+  for the keyboard"* (`GameModeView.kt:254-267`). Game Mode is a landscape
   feature; the hardware Back button returns to the keyboard.
 
 ### 10.3 The D-pad: eight octants, three output modes
 
-The D-pad is a circle, not four buttons (`DpadView`, `GameModeView.kt:742`).
+The D-pad is a circle, not four buttons (`DpadView`, `GameModeView.kt:1017`).
 The touch point is reduced to one of **eight octants** — 0=E, 1=NE, 2=N, 3=NW,
 4=W, 5=SW, 6=S, 7=SE — with a dead zone of 30 % of the radius
-(`DEADZONE`, `GameModeView.kt:994`). A cardinal octant emits **one** key; a
+(`DEADZONE`, `GameModeView.kt:1269`). A cardinal octant emits **one** key; a
 diagonal emits **two** keys at once, because that is what a keyboard does when
 you hold two arrows.
 
@@ -3586,7 +3621,7 @@ The three output modes differ exactly here:
 | **WASD** | d | w+d | w | w+a | a | s+a | s | s+d |
 | **NUMPAD** | kp_6 | kp_9 | kp_8 | kp_7 | kp_4 | kp_1 | kp_2 | kp_3 |
 
-(`ARROWS_OCT` / `WASD_OCT` / `NUMPAD_OCT`, `GameModeView.kt:1009-1020`.)
+(`ARROWS_OCT` / `WASD_OCT` / `NUMPAD_OCT`, `GameModeView.kt:1284-1296`.)
 
 ▸ **Why NUMPAD is not "arrows, but numeric".** A DOS game that was written for
 a joystick reads the **numeric keypad**, not the arrow keys: Num 8 is up, Num 2
@@ -3598,7 +3633,7 @@ pressing kp_7 and kp_9 together would be wrong.
 
 ### 10.4 The trackball: relative motion, tap = click
 
-The trackball (`TrackballView`, `GameModeView.kt:866`) is **relative**, the way
+The trackball (`TrackballView`, `GameModeView.kt:1141`) is **relative**, the way
 a laptop touchpad is: the pointer does not jump to where you touch, it moves by
 the distance you drag. The motion is scaled by `trackSpeed` (the SPEED chip in
 the POINT profile) and sent to DOSBox as an SDL mouse-motion event tagged with
@@ -3635,11 +3670,11 @@ Three button kinds, one key path:
 detector (§10.8). The FIRE button keeps its own name and shows the key it
 sends as its sub-label, because "FIRE" is what the profile means by it — the
 key underneath is Ctrl, unless a remap says otherwise
-(`GameModeView.kt:419-452`).
+(`GameModeView.kt:564-568`).
 
 ▸ **Nothing sticks.** Every key the gamepad holds is tracked in `downKeys`, and
 `releaseAll()` pushes the release for each one when the view is hidden or the
-pads are rebuilt (`GameModeView.kt:90`, `:128-131`, `:149`). A rebuild happens
+pads are rebuilt (`GameModeView.kt:122`, `:190-200`, `:832`). A rebuild happens
 on a profile change, a D-pad change and a remap — so a thumb that was down
 during a remap would otherwise leave a key stuck down inside DOSBox.
 
@@ -3655,7 +3690,7 @@ The model is a flat map from a **slot** to a key name:
 slot = "<profile>:<defaultKey>"        e.g. "ACTION:ctrl"  →  "f5"
 ```
 
-(`slotFor`, `GameModeView.kt:546`.) One map covers all three profiles, because
+(`slotFor`, `GameModeView.kt:703`.) One map covers all three profiles, because
 the slot names the profile it belongs to.
 
 The gesture is a **mode**, not a long press per button — a long press would
@@ -3671,20 +3706,20 @@ remapping"* while the mode is on, so the mode always has an exit):
   it is never invisible (gold on gold was, before);
 - a tap on an outlined button opens a **picker**: *"Reset to default"* first,
   then the curated `REMAP_CHOICES` — the action keys, F1–F12, A–Z, 0–9, the
-  four arrows and eight symbols (`GameModeView.kt:585-602`, `:982-992`);
+  four arrows and eight symbols (`GameModeView.kt:751-760`, `:1257-1268`);
 - a **banner** at the top of the picture area shows *DONE* and *"Tap a button
-  to remap"* (`GameModeView.kt:624`). It is at the top, mirroring the Fn/1–9
+  to remap"* (`GameModeView.kt:801-824`). It is at the top, mirroring the Fn/1–9
   strip at the bottom, so it can never cover a control.
 
 The map is stored per game as a small JSON blob, `gm_remaps_<folder>`, in the
 `LAUNCH_PREFS` shared preferences
-(`WhereqDosboxActivity.kt:339-358`, `:1334`).
+(`WhereqDosboxActivity.kt:383-388`, `:369-381`).
 
 ▸ **Two bugs that only driving the UI could find.** The first version of the
 banner was added once, when remap mode was entered — so the rebuild that a
 remap itself triggers destroyed it, and the user was stuck in remap mode with
 no way out. The banner is now rebuilt with the pads whenever `remapMode` is on
-(`GameModeView.kt:180`). The second: a long press on the profile button while
+(`GameModeView.kt:278`). The second: a long press on the profile button while
 in remap mode *re-entered* remap mode instead of leaving it; the menu entry now
 toggles.
 
@@ -3694,7 +3729,7 @@ This is the design decision that matters most, and it is the reason Game Mode
 needs **nothing** from the emulator core.
 
 The gamepad pushes the same SDL key events as the on-screen keyboard
-(`GameModeView.kt:651`, `DosboxNative.nativePushKey`), so the whole path of
+(`GameModeView.kt:828`, `DosboxNative.nativePushKey`), so the whole path of
 §9.4 applies unchanged — and that path ends in an *interrupt*, not in a
 shortcut:
 
@@ -3707,7 +3742,7 @@ shortcut:
   the thumb
       │
       ▼
-  GameModeView.push(keyName, pressed)          GameModeView.kt:651
+  GameModeView.push(keyName, pressed)          GameModeView.kt:828
       │  scancode = nativeScancodeFromName(keyName)
       ▼
   SDL_PushEvent(SDL_KEYDOWN / SDL_KEYUP)       android/jni/dosbox_android.cpp:282-314
@@ -3785,7 +3820,7 @@ be capital**. The keyboard watches every key-down, and a letter contributes the
 case it is *actually* typed in — Caps Lock on (double-tap Shift), or a tapped
 or held Shift, makes it capital (`konamiToken`,
 `VirtualKeyboardView.kt:1037-1041`; the sequence itself is
-`GameModeView.KonamiDetector.KEYBOARD_ENTER_SEQUENCE`, `GameModeView.kt:975`).
+`GameModeView.KonamiDetector.KEYBOARD_ENTER_SEQUENCE`, `GameModeView.kt:1250`).
 A lowercase "ba" is just "ba" in the DOS prompt.
 
 ▸ **Why the case is decided in the app.** Caps Lock is *not* DOSBox's
@@ -3799,13 +3834,13 @@ letter**, not as a locked state (`docs/INTERRUPTS.md` §6).
 
 **Out** (on the gamepad): the D-pad's `↑ ↑ ↓ ↓ ← → ← →` and then the **X, Y**
 buttons, which stand in for B and A (`GAME_EXIT_SEQUENCE`,
-`GameModeView.kt:967`). The D-pad feeds the detector on the cardinals only
-(`cardinalToken`, `GameModeView.kt:1005`, fed from `setActive`, `:844`), and
+`GameModeView.kt:1242`). The D-pad feeds the detector on the cardinals only
+(`cardinalToken`, `GameModeView.kt:1280`, fed from `setActive`, `:1110`), and
 the hardware Back button returns to the keyboard as well
-(`WhereqDosboxActivity.kt:1147-1151`).
+(`WhereqDosboxActivity.kt:1398-1423`).
 
 Both detectors are the same nested class — `KonamiDetector`, a 10-token
-ring buffer that fires on an exact match (`GameModeView.kt:952-961`).
+ring buffer that fires on an exact match (`GameModeView.kt:1227-1236`).
 
 ### 10.9 The per-game memory
 
@@ -3818,7 +3853,7 @@ in `LAUNCH_PREFS`:
 | `gm_dpad_<folder>` | the D-pad output mode | `onDpadChanged` |
 | `gm_remaps_<folder>` | the remap map, as a JSON blob | `onRemapsChanged` |
 
-(`WhereqDosboxActivity.kt:306-358`, `:1330-1334`.) They are restored when the
+(`WhereqDosboxActivity.kt:302-327`, `:338-388`.) They are restored when the
 game is shown and saved when they change, so a game that needs the keypad and
 the fire key on F5 keeps that setup and another game is untouched.
 
