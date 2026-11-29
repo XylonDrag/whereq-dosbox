@@ -2,6 +2,7 @@ package com.whereq.dosbox
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Path
@@ -17,9 +18,11 @@ import android.view.HapticFeedbackConstants
 import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
+import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
 import androidx.annotation.VisibleForTesting
+import androidx.core.widget.TextViewCompat
 import kotlin.math.abs
 import kotlin.math.atan2
 import kotlin.math.hypot
@@ -278,7 +281,7 @@ class GameModeView(context: Context) : FrameLayout(context) {
     /** One pad: a top bar, an upper row, the big centre control, a bottom row. */
     private fun buildPad(left: Boolean): LinearLayout {
         val pad = column().apply {
-            setPadding(dp(3), dp(3), dp(3), dp(3))
+            setPadding(dp(5), dp(5), dp(5), dp(5))
             setBackgroundColor(COLOR_TOOLBAR)
         }
         pad.addView(weightV(topBar(left), 1.0f))
@@ -297,10 +300,16 @@ class GameModeView(context: Context) : FrameLayout(context) {
             val name = when (profile) {
                 Profile.HYBRID -> "HYBRID ▾"; Profile.ACTION -> "ACTION ▾"; Profile.POINT -> "POINT ▾"
             }
-            val gold = chip(name, "game mode", COLOR_GOLD, textColor = COLOR_TEXT_ON_GOLD)
+            // The gold profile button takes whatever width the row has left
+            // over; the two buttons beside it are only as wide as their own
+            // words. Sharing the row by weight gave every chip a slice too
+            // small for its text — the gold one lost its arrow and ESC became
+            // "ES" — because the row is only 230dp wide.
+            val gold = chip(name, "game mode", COLOR_GOLD, textColor = COLOR_TEXT_ON_GOLD,
+                insetH = 10, insetV = 5)
             gold.setOnClickListener { cycleProfile() }
             gold.setOnLongClickListener { showProfilePicker(); true }
-            row.addView(weight(gold, 1.5f))
+            row.addView(weight(gold, 1f, gap = 2))
 
             // SAVE: the gamepad's own way to reach the save states, so a
             // snapshot does not need the keyboard pads. Tap saves into a slot
@@ -308,13 +317,20 @@ class GameModeView(context: Context) : FrameLayout(context) {
             // It sits with the other app-level controls (the profile button
             // and ESC), and it is green because green is the colour this app
             // uses for a save state everywhere else.
-            val save = chip("SAVE", "state", COLOR_SAVE,
-                textColor = COLOR_TEXT_ON_SAVE, subTextColor = COLOR_SUB_ON_SAVE)
+            //
+            // The face is the floppy-disk mark, tinted to the chip's text: the
+            // word took more room than the button needed, and the top bar was
+            // cramped because of it. The freed width went to the profile chip
+            // and to ESC.
+            val save = iconChip(R.drawable.ic_save, "state", COLOR_SAVE,
+                textColor = COLOR_TEXT_ON_SAVE, subTextColor = COLOR_SUB_ON_SAVE,
+                insetH = 10, insetV = 5)
             save.setOnClickListener { listener?.onQuickSaveRequested() }
             save.setOnLongClickListener { listener?.onStatesRequested(); true }
-            row.addView(weight(save, 1.1f))
+            row.addView(fitted(save, gap = 2))
 
-            row.addView(weight(tapKey("ESC", "menu", "esc", COLOR_KEY_DARK), 0.8f))
+            row.addView(fitted(tapKey("ESC", "menu", "esc", COLOR_KEY_DARK,
+                insetH = 10, insetV = 5), gap = 2))
         } else {
             // Nintendo-style face buttons: Y and X send the y / x keys. They also
             // finish the reverse Konami code (X,Y stand in for B,A) that returns
@@ -597,8 +613,16 @@ class GameModeView(context: Context) : FrameLayout(context) {
 
     /** A key for a quick tap (Y/N/ESC) that also feeds the Konami detector. */
     @SuppressLint("ClickableViewAccessibility")
-    private fun tapKey(label: String, sub: String, keyName: String, color: Int, konamiToken: String? = null): View {
-        val chip = chip(label, sub, color)
+    private fun tapKey(
+        label: String,
+        sub: String,
+        keyName: String,
+        color: Int,
+        konamiToken: String? = null,
+        insetH: Int = 0,
+        insetV: Int = 0
+    ): View {
+        val chip = chip(label, sub, color, insetH = insetH, insetV = insetV)
         chip.setOnTouchListener { _, e ->
             when (e.actionMasked) {
                 MotionEvent.ACTION_DOWN -> {
@@ -802,10 +826,26 @@ class GameModeView(context: Context) : FrameLayout(context) {
         layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, 1f)
     }
 
-    /** Weighted child of a HORIZONTAL row (shares the width). */
-    private fun <T : View> weight(view: T, w: Float): T {
+    /** Weighted child of a HORIZONTAL row (shares the width).
+     *
+     * The gap is the space between neighbouring chips. The top bar wants more
+     * than the rows below, whose keys are wide enough to read as one block. */
+    private fun <T : View> weight(view: T, w: Float, gap: Int = 2): T {
         val lp = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.MATCH_PARENT, w)
-        lp.setMargins(dp(2), dp(2), dp(2), dp(2))
+        lp.setMargins(dp(gap), dp(2), dp(gap), dp(2))
+        view.layoutParams = lp
+        return view
+    }
+
+    /** A child of a HORIZONTAL row that is only as wide as it needs to be.
+     *
+     * Short labels ("ESC", a save icon) should not be handed a share of the
+     * row: they take their own width and leave the rest to a neighbour that
+     * needs it. */
+    private fun <T : View> fitted(view: T, gap: Int = 2): T {
+        val lp = LinearLayout.LayoutParams(
+            LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.MATCH_PARENT)
+        lp.setMargins(dp(gap), dp(2), dp(gap), dp(2))
         view.layoutParams = lp
         return view
     }
@@ -818,19 +858,28 @@ class GameModeView(context: Context) : FrameLayout(context) {
         return view
     }
 
-    /** A labelled key chip: a big label with an optional dim sub-label. */
+    /** A labelled key chip: a big label with an optional dim sub-label.
+     *
+     * The inset is the breathing room between the label and the chip's border.
+     * The narrow chips in the top bar need it (their text was touching the
+     * edge); the wide keys below need less, so it defaults to a hair's
+     * breadth. The label shrinks rather than clips when the chip is too
+     * narrow for it, which is what happens on a small pad. */
     private fun chip(
         label: String,
         sub: String,
         color: Int,
         textColor: Int = COLOR_TEXT,
-        subTextColor: Int? = null
+        subTextColor: Int? = null,
+        insetH: Int = 4,
+        insetV: Int = 2
     ): LinearLayout {
         val chip = LinearLayout(context)
         chip.orientation = LinearLayout.VERTICAL
         chip.gravity = Gravity.CENTER
         chip.background = keyBg(color)
         chip.isMotionEventSplittingEnabled = true
+        chip.setPadding(dp(insetH), dp(insetV), dp(insetH), dp(insetV))
         val t = TextView(context).apply {
             text = label
             setTextColor(textColor)
@@ -839,6 +888,7 @@ class GameModeView(context: Context) : FrameLayout(context) {
             isSingleLine = true
             includeFontPadding = false
             setTypeface(typeface, android.graphics.Typeface.BOLD)
+            shrinkToFit(13, 10)
         }
         chip.addView(t)
         if (sub.isNotEmpty()) {
@@ -854,9 +904,72 @@ class GameModeView(context: Context) : FrameLayout(context) {
                 gravity = Gravity.CENTER
                 isSingleLine = true
                 includeFontPadding = false
+                shrinkToFit(9, 7)
             })
         }
         return chip
+    }
+
+    /**
+     * A chip whose face is an icon rather than a word — the SAVE button.
+     *
+     * The word "SAVE" took more room than the button needed, and the top bar
+     * was cramped because of it. The floppy disk is the standard save mark, and
+     * it is tinted to the chip's own text colour so it belongs to the game's
+     * monochrome palette instead of arriving as a coloured emoji. The sub-label
+     * still says what is saved.
+     */
+    private fun iconChip(
+        iconRes: Int,
+        sub: String,
+        color: Int,
+        textColor: Int = COLOR_TEXT,
+        subTextColor: Int? = null,
+        insetH: Int = 0,
+        insetV: Int = 0
+    ): LinearLayout {
+        val chip = LinearLayout(context)
+        chip.orientation = LinearLayout.VERTICAL
+        chip.gravity = Gravity.CENTER
+        chip.background = keyBg(color)
+        chip.isMotionEventSplittingEnabled = true
+        chip.setPadding(dp(insetH), dp(insetV), dp(insetH), dp(insetV))
+        chip.addView(ImageView(context).apply {
+            setImageResource(iconRes)
+            imageTintList = ColorStateList.valueOf(textColor)
+            contentDescription = "Save state"
+            layoutParams = LinearLayout.LayoutParams(dp(20), dp(20))
+        })
+        if (sub.isNotEmpty()) {
+            val subColor = subTextColor
+                ?: if (textColor == COLOR_TEXT) COLOR_TEXT_DIM else COLOR_SUB_ON_GOLD
+            chip.addView(TextView(context).apply {
+                text = sub
+                setTextColor(subColor)
+                setTextSize(TypedValue.COMPLEX_UNIT_SP, 9f)
+                gravity = Gravity.CENTER
+                isSingleLine = true
+                includeFontPadding = false
+                // The icon already says what the button is; the caption is for
+                // the eye, not for a screen reader ("Save state, state").
+                importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                shrinkToFit(9, 7)
+            })
+        }
+        return chip
+    }
+
+    /**
+     * Lets a label shrink to fit its chip instead of being cut off.
+     *
+     * The pad is narrow (230dp) and its width depends on the screen, so a
+     * label that fits on one phone does not fit on another. Auto-sizing keeps
+     * the whole word readable; below the smallest size the chip clips, which
+     * is the better failure.
+     */
+    private fun TextView.shrinkToFit(maxSp: Int, minSp: Int) {
+        TextViewCompat.setAutoSizeTextTypeUniformWithConfiguration(
+            this, minSp, maxSp, 1, TypedValue.COMPLEX_UNIT_SP)
     }
 
     private fun keyBg(color: Int): GradientDrawable = GradientDrawable().apply {

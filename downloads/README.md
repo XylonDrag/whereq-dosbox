@@ -16,15 +16,46 @@ repository's history, at their own tag — for example
 
 | version | file | size |
 |---|---|---|
+| 1.0.0.21 | [`whereq-dosbox-1.0.0.21.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.21/whereq-dosbox-1.0.0.21.apk) | — |
 | 1.0.0.20 | [`whereq-dosbox-1.0.0.20.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.20/whereq-dosbox-1.0.0.20.apk) | 16 725 927 bytes (16.0 MB) |
 | 1.0.0.19 | [`whereq-dosbox-1.0.0.19.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.19/whereq-dosbox-1.0.0.19.apk) | 16 725 927 bytes (16.0 MB) |
 
+* SHA-256 of the 1.0.0.21 APK: *recorded when the release is published*
 * SHA-256 of the 1.0.0.20 APK:
   `63b9da1bdf3687e47c9e889851c1d0bf15f26958b365f3cd726838235b0181c9`
 * SHA-256 of the 1.0.0.19 APK:
   `39a6c53f9951247c706f08185e54cf7558ae137250866a1d41f27d6ba1ccb568`
 * Signing certificate (SHA-256):
   `b16b480d5a1ff6d35baff0b15fa3fc4b0ee815e500861fbff1b062c9bf7d3933`
+
+## What changed in 1.0.0.21
+
+A release with **one change, in the gamepad's top bar**: the save button is
+now a floppy-disk icon instead of the word *SAVE*, and every chip in the bar
+finally has room for its own label.
+
+* **The save button has a face.** The green chip in the top bar of the gamepad
+  no longer spells *SAVE*. It carries the floppy-disk mark — drawn as a vector
+  and tinted to the chip's own text colour, so it belongs to the game's
+  monochrome look instead of arriving as a coloured emoji — with the word
+  *state* under it. Tap it and the machine is frozen into a slot; hold it and
+  the **Save states** sheet opens over the gamepad, exactly as before.
+* **The top bar is not divided any more.** The three chips used to share the
+  bar by weight, and a 230dp pad is not enough to divide three ways: the gold
+  profile button lost the arrow after *HYBRID*, and *ESC* was cut down to *ES*.
+  Now the two short chips take only the width they need and the profile button
+  takes what is left, which is what gives every label the padding it was
+  missing.
+* **A label shrinks rather than being cut off.** The pad is only 230dp wide,
+  and how much of the screen the letterbox takes depends on the phone, so a
+  label that fits on one device does not fit on another. The text now scales
+  down (a step at a time, to a floor) instead of being sliced through the
+  middle.
+
+The **save-state format did not change** — this is a layout change in the app
+layer, not in the file — so **every save state written by the earlier releases
+loads normally**, and the APK is signed with the same key, so it installs over
+1.0.0.20 without uninstalling it first.
 
 ## What changed in 1.0.0.20
 

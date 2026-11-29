@@ -255,7 +255,7 @@ Some games want a gamepad, not a typewriter. **Game Mode** replaces the keyboard
 pads with a console-style controller: a direction pad and a trackball, with the
 buttons a DOS game actually fires, jumps and strafes with.
 
-![Game Mode in the Hybrid profile — L-CLICK and R-CLICK above an 8-way D-pad on the left, and Y, X, CTRL, ALT, the trackball, SPACE and ENT on the right, with the green SAVE button in the top bar](screenshots/android-n10-08-game-mode-hybrid.png)
+![Game Mode in the Hybrid profile — L-CLICK and R-CLICK above an 8-way D-pad on the left, and Y, X, CTRL, ALT, the trackball, SPACE and ENT on the right, with the green save button — a floppy-disk icon — in the top bar](screenshots/android-n10-08-game-mode-hybrid.png)
 
 **Getting in and out is a nod to the old days.** With the keyboard pads showing,
 switch **Caps Lock** on first — double-tap **Shift**, and the key turns blue and
@@ -271,14 +271,14 @@ The gold button at the top-left names the current **profile**; tap it to cycle,
 long-press for a picker. Each game remembers the profile and D-pad you last used
 with it.
 
-**The green SAVE button next to it saves the game without leaving the
-gamepad.** Tap it and the running machine is frozen into a slot straight away
-— the first free one, or, when all five are full, the oldest, so the four
-newest saves are the ones that survive. Hold it and the **Save states** sheet
-opens over the gamepad, so a slot can be picked by hand; Game Mode is still
-there when the sheet closes.
+**The green save button next to it — the floppy-disk icon — saves the game
+without leaving the gamepad.** Tap it and the running machine is frozen into a
+slot straight away — the first free one, or, when all five are full, the
+oldest, so the four newest saves are the ones that survive. Hold it and the
+**Save states** sheet opens over the gamepad, so a slot can be picked by hand;
+Game Mode is still there when the sheet closes.
 
-![The Save states sheet over the gamepad — five slots, with the green SAVE button still in the top bar](screenshots/android-n10-13-game-mode-save-sheet.png)
+![The Save states sheet over the gamepad — five slots, with the green save button still in the top bar](screenshots/android-n10-13-game-mode-save-sheet.png)
 
 ![The Game profile picker — Hybrid, Action and Point & click, and Remap buttons…](screenshots/android-n10-09-game-mode-profile-picker.png)
 

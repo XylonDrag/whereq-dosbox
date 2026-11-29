@@ -39,6 +39,23 @@ verified. What follows is maintenance — bug fixes and documentation.
 installing a game, playing it, saving a state and keeping your saves safe, one
 step at a time, with a screenshot of every screen. No DOS knowledge needed.
 
+New in 1.0.0.21
+---------------
+
+A release with **one change, in the gamepad's top bar**: the save button is
+now a floppy-disk icon instead of the word *SAVE*, and every chip in the bar
+finally has room for its own label.
+
+| | |
+|---|---|
+| **The save button has a face** | The green chip in the top bar of the gamepad no longer spells *SAVE*. It carries the floppy-disk mark — drawn as a vector and tinted to the chip's own text colour, so it belongs to the game's monochrome look instead of arriving as a coloured emoji — with the word *state* under it. Tap it and the machine is frozen into a slot; hold it and the **Save states** sheet opens over the gamepad, exactly as before. |
+| **The top bar is not divided any more** | The three chips used to share the bar by weight, and a 230dp pad is not enough to divide three ways: the gold profile button lost the arrow after *HYBRID*, and *ESC* was cut down to *ES*. Now the two short chips take only the width they need and the profile button takes what is left, which is what gives every label the padding it was missing. |
+| **A label shrinks rather than being cut off** | The pad is only 230dp wide, and how much of the screen the letterbox takes depends on the phone, so a label that fits on one device does not fit on another. The text now scales down (a step at a time, to a floor) instead of being sliced through the middle. |
+
+The **save-state format did not change** — this is a layout change in the app
+layer, not in the file — so **every save state written by the earlier releases
+loads normally**.
+
 New in 1.0.0.20
 ---------------
 
@@ -48,7 +65,7 @@ made in a way that tells two saves apart.
 
 | | |
 |---|---|
-| **The gamepad has a SAVE button** | Saving a state from **Game Mode** used to mean leaving the gamepad — typing the Konami code backwards, opening the launcher, finding the game. The top bar of the gamepad now carries a green **SAVE** chip, between the profile chip and **ESC**. Tap it and the machine is frozen straight away, into the first free slot; when all five are full, into the **oldest**, so the four newest survive. Hold it and the **Save states** sheet opens over the gamepad, and the gamepad is still there when the sheet closes. |
+| **The gamepad has a SAVE button** | Saving a state from **Game Mode** used to mean leaving the gamepad — typing the Konami code backwards, opening the launcher, finding the game. The top bar of the gamepad now carries a green **save** chip — a floppy-disk icon rather than the word — between the profile chip and **ESC**. Tap it and the machine is frozen straight away, into the first free slot; when all five are full, into the **oldest**, so the four newest survive. Hold it and the **Save states** sheet opens over the gamepad, and the gamepad is still there when the sheet closes. |
 | **There are five slots** | Three was too few for a game that is played for a while. The count is one constant now — `SaveStore.STATE_SLOTS` — read by the sheet, by the "newest slot" search and by the durable backup alike. The three older slots keep their numbers and their contents. |
 | **The time on a slot is exact once it is not "today"** | A save made today reads *just now*, *12 minutes ago* or *3 hours ago*. A save made yesterday used to read *yesterday* — so two saves from yesterday read the same, and there was no way to tell which was newer. From a previous day on the sheet carries the clock time too: **Yesterday 21:40**, and **Nov 25 09:12** for anything older. |
 
