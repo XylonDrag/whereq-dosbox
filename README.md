@@ -39,6 +39,22 @@ verified. What follows is maintenance — bug fixes and documentation.
 installing a game, playing it, saving a state and keeping your saves safe, one
 step at a time, with a screenshot of every screen. No DOS knowledge needed.
 
+New in 1.0.0.22
+---------------
+
+A release with **one change, in the gamepad's top bar**: the gold profile
+button is now a single capital letter, and the Escape button's job is written
+down for the first time.
+
+| | |
+|---|---|
+| **The profile button is one letter** | It used to spell *HYBRID ▾* with *game mode* under it, and on a narrow pad that became *HYB* with *game* — a button that looked broken rather than short. The bar is 230dp wide and the name is longer than that, so the button now carries a single capital: **H** for Hybrid, **A** for Action, **P** for Point & click. One glyph always fits, whatever the phone. Tap it and the profile cycles; long-press opens the picker, which spells the names out beside the letters; and the button names itself out loud for a screen reader, because a letter on its own says nothing in speech. |
+| **The Escape button does what its caption says — to the game** | ESC has always sent the *Escape key* into the emulated machine, and that is what it still does: the key a DOS game uses for its own menu, or to cancel what it is doing. It was never an app menu, and the user guide now says so plainly, because in Game Mode it is the only Escape key on screen — the keyboard pads are hidden — and a game that binds Escape needs it. A game that does not bind Escape, such as the DOS prompt or 偷金子, simply ignores the key. |
+
+The **save-state format did not change** — this is a layout change in the app
+layer, not in the file — so **every save state written by the earlier releases
+loads normally**.
+
 New in 1.0.0.21
 ---------------
 

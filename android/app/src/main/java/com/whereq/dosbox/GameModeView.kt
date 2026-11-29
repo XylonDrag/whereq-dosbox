@@ -297,16 +297,20 @@ class GameModeView(context: Context) : FrameLayout(context) {
         val row = row()
         if (left) {
             // The gold profile button: tap cycles, long-press opens a picker.
-            val name = when (profile) {
-                Profile.HYBRID -> "HYBRID ▾"; Profile.ACTION -> "ACTION ▾"; Profile.POINT -> "POINT ▾"
-            }
-            // The gold profile button takes whatever width the row has left
-            // over; the two buttons beside it are only as wide as their own
-            // words. Sharing the row by weight gave every chip a slice too
-            // small for its text — the gold one lost its arrow and ESC became
-            // "ES" — because the row is only 230dp wide.
-            val gold = chip(name, "game mode", COLOR_GOLD, textColor = COLOR_TEXT_ON_GOLD,
-                insetH = 10, insetV = 5)
+            //
+            // Its face is one capital - H, A or P - and nothing else. The bar
+            // is 230dp wide, and on a narrow pad the full name did not fit:
+            // "HYBRID ▾" was cut down to "HYB" with "game" under it, which
+            // looked broken rather than short. One glyph always fits, and the
+            // picker spells the names out.
+            //
+            // The gold button takes whatever width the row has left over; the
+            // two buttons beside it are only as wide as their own words.
+            val gold = chip(profileLetter(), "", COLOR_GOLD, textColor = COLOR_TEXT_ON_GOLD,
+                insetH = 10, insetV = 5, labelSp = 22f)
+            // A letter on its own says nothing out loud, so the button names
+            // itself for a screen reader instead.
+            gold.contentDescription = "Game profile: ${profileName()}. Tap to switch, hold to choose."
             gold.setOnClickListener { cycleProfile() }
             gold.setOnLongClickListener { showProfilePicker(); true }
             row.addView(weight(gold, 1f, gap = 2))
@@ -445,13 +449,31 @@ class GameModeView(context: Context) : FrameLayout(context) {
         setProfile(next, notify = true)
     }
 
+    /**
+     * The one capital that stands for the profile on the gold button.
+     *
+     * The top bar is 230dp wide, so the full name did not fit on a narrow
+     * pad: "HYBRID ▾" was cut down to "HYB". A single glyph always fits, and
+     * the picker and the user guide spell the names out.
+     */
+    private fun profileLetter(): String = when (profile) {
+        Profile.HYBRID -> "H"; Profile.ACTION -> "A"; Profile.POINT -> "P"
+    }
+
+    /** The full name of the profile, for the picker and for screen readers. */
+    private fun profileName(): String = when (profile) {
+        Profile.HYBRID -> "Hybrid"; Profile.ACTION -> "Action"; Profile.POINT -> "Point & click"
+    }
+
     private fun showProfilePicker() {
         // The last entry opens the remapper instead of picking a profile — and
         // turns into the way out of it, so remap mode always has an exit.
+        // The rows carry the letter the gold button shows, so the button and
+        // the names belong together.
         val items = arrayOf(
-            "Hybrid — D-pad + trackball",
-            "Action — D-pad + buttons",
-            "Point & click — mouse",
+            "H — Hybrid (D-pad + trackball)",
+            "A — Action (D-pad + buttons)",
+            "P — Point & click (mouse)",
             if (remapMode) "Done remapping" else "Remap buttons…"
         )
         android.app.AlertDialog.Builder(context)
@@ -872,7 +894,8 @@ class GameModeView(context: Context) : FrameLayout(context) {
         textColor: Int = COLOR_TEXT,
         subTextColor: Int? = null,
         insetH: Int = 4,
-        insetV: Int = 2
+        insetV: Int = 2,
+        labelSp: Float = 13f
     ): LinearLayout {
         val chip = LinearLayout(context)
         chip.orientation = LinearLayout.VERTICAL
@@ -883,12 +906,12 @@ class GameModeView(context: Context) : FrameLayout(context) {
         val t = TextView(context).apply {
             text = label
             setTextColor(textColor)
-            setTextSize(TypedValue.COMPLEX_UNIT_SP, 13f)
+            setTextSize(TypedValue.COMPLEX_UNIT_SP, labelSp)
             gravity = Gravity.CENTER
             isSingleLine = true
             includeFontPadding = false
             setTypeface(typeface, android.graphics.Typeface.BOLD)
-            shrinkToFit(13, 10)
+            shrinkToFit(labelSp.toInt(), (labelSp - 3f).toInt().coerceAtLeast(8))
         }
         chip.addView(t)
         if (sub.isNotEmpty()) {

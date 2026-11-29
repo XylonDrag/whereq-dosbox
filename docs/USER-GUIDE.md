@@ -267,9 +267,17 @@ enter it again on the gamepad: the **↑ ↑ ↓ ↓ ← → ← →**
 on the D-pad, then **X, Y** (the two face buttons stand in for B and A). The
 phone's **Back** button also returns you to the keyboard.
 
-The gold button at the top-left names the current **profile**; tap it to cycle,
-long-press for a picker. Each game remembers the profile and D-pad you last used
-with it.
+The gold button at the top-left names the current **profile** — with a single
+capital, because the bar is narrow and the full names were being cut short on
+smaller screens. Tap it to cycle through the three, long-press for a picker
+that spells the names out. Each game remembers the profile and D-pad you last
+used with it.
+
+| the button says | the profile is | |
+|---|---|---|
+| **H** | **Hybrid** | 8-way D-pad and a trackball |
+| **A** | **Action** | 8-way D-pad and the face buttons |
+| **P** | **Point & click** | the big mouse buttons and a trackball |
 
 **The green save button next to it — the floppy-disk icon — saves the game
 without leaving the gamepad.** Tap it and the running machine is frozen into a
@@ -277,6 +285,13 @@ slot straight away — the first free one, or, when all five are full, the
 oldest, so the four newest saves are the ones that survive. Hold it and the
 **Save states** sheet opens over the gamepad, so a slot can be picked by hand;
 Game Mode is still there when the sheet closes.
+
+**The ESC button at the far right of the bar sends the Escape key to the
+game** — the same Escape a game uses for its own menu, or to cancel what it is
+doing. It is not an app menu: nothing opens in WhereQ-DOSBox when you press it.
+In Game Mode it is worth having, because the keyboard pads are hidden and this
+is the only Escape key on screen. A game that does not use Escape — the DOS
+prompt, for one — simply ignores the key.
 
 ![The Save states sheet over the gamepad — five slots, with the green save button still in the top bar](screenshots/android-n11-13-game-mode-save-sheet.png)
 
@@ -294,9 +309,10 @@ Game Mode is still there when the sheet closes.
 
 **The exit code needs a D-pad.** The reverse Konami code is typed on the
 gamepad's **D-pad**, and **Point & click** does not have one — its left thumb
-gets the mouse buttons instead. Switch back to **Hybrid** (or **Action**) and
-the code works. With the pads back, the same ↑ ↑ ↓ ↓ ← → ← → and then **X, Y**
-returns you to the keyboard, and the game carries on underneath:
+gets the mouse buttons instead. Switch back to **Hybrid** (or **Action**) —
+tap the gold button until it reads **H** — and the code works. With the pads
+back, the same ↑ ↑ ↓ ↓ ← → ← → and then **X, Y** returns you to the keyboard,
+and the game carries on underneath:
 
 ![Back to the plain keyboard pads, after the reverse Konami code](screenshots/android-n11-14-game-mode-off.png)
 

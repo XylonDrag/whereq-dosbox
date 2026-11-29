@@ -16,10 +16,12 @@ repository's history, at their own tag — for example
 
 | version | file | size |
 |---|---|---|
+| 1.0.0.22 | [`whereq-dosbox-1.0.0.22.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.22/whereq-dosbox-1.0.0.22.apk) | — |
 | 1.0.0.21 | [`whereq-dosbox-1.0.0.21.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.21/whereq-dosbox-1.0.0.21.apk) | 16 726 555 bytes (16.0 MB) |
 | 1.0.0.20 | [`whereq-dosbox-1.0.0.20.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.20/whereq-dosbox-1.0.0.20.apk) | 16 725 927 bytes (16.0 MB) |
 | 1.0.0.19 | [`whereq-dosbox-1.0.0.19.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.19/whereq-dosbox-1.0.0.19.apk) | 16 725 927 bytes (16.0 MB) |
 
+* SHA-256 of the 1.0.0.22 APK: *recorded when the release is published*
 * SHA-256 of the 1.0.0.21 APK:
   `7892d5ca16eac5b57019a10f2a3f90552a587b33279bffa3394e1dd87f1f3314`
 * SHA-256 of the 1.0.0.20 APK:
@@ -28,6 +30,34 @@ repository's history, at their own tag — for example
   `39a6c53f9951247c706f08185e54cf7558ae137250866a1d41f27d6ba1ccb568`
 * Signing certificate (SHA-256):
   `b16b480d5a1ff6d35baff0b15fa3fc4b0ee815e500861fbff1b062c9bf7d3933`
+
+## What changed in 1.0.0.22
+
+A release with **one change, in the gamepad's top bar**: the gold profile
+button is now a single capital letter, and the Escape button's job is written
+down for the first time.
+
+* **The profile button is one letter.** It used to spell *HYBRID ▾* with *game
+  mode* under it, and on a narrow pad that became *HYB* with *game* — a button
+  that looked broken rather than short. The bar is 230dp wide and the name is
+  longer than that, so the button now carries a single capital: **H** for
+  Hybrid, **A** for Action, **P** for Point & click. One glyph always fits,
+  whatever the phone. Tap it and the profile cycles; long-press opens the
+  picker, which spells the names out beside the letters; and the button names
+  itself out loud for a screen reader, because a letter on its own says
+  nothing in speech.
+* **The Escape button does what its caption says — to the game.** ESC has
+  always sent the *Escape key* into the emulated machine, and that is what it
+  still does: the key a DOS game uses for its own menu, or to cancel what it is
+  doing. It was never an app menu, and the user guide now says so plainly,
+  because in Game Mode it is the only Escape key on screen — the keyboard pads
+  are hidden — and a game that binds Escape needs it. A game that does not
+  bind Escape, such as the DOS prompt or 偷金子, simply ignores the key.
+
+The **save-state format did not change** — this is a layout change in the app
+layer, not in the file — so **every save state written by the earlier releases
+loads normally**, and the APK is signed with the same key, so it installs over
+1.0.0.21 without uninstalling it first.
 
 ## What changed in 1.0.0.21
 

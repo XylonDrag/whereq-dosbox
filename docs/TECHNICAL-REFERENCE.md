@@ -3538,6 +3538,15 @@ carries the name of the mode, so the bar is rebuilt when the mode changes
 profile, so the first build of the bar already uses it
 (`showGameMode()`, `WhereqDosboxActivity.kt`).
 
+▸ **The gold button's face is one capital.** It carried *HYBRID ▾* with *game
+mode* under it until 1.0.0.22, and on a pad narrower than the reference
+device that became *HYB* with *game* — a button that looked broken rather than
+short. The bar is 230 dp and the name is longer than that, so the button now
+shows **H**, **A** or **P** (`profileLetter()`), and the picker spells the
+names out beside the letters (*"H — Hybrid (D-pad + trackball)"*). One glyph
+fits any pad. The button also carries a `contentDescription` naming the
+profile, because a letter on its own says nothing to a screen reader.
+
 The two face buttons at the top right are **Y** and **X**. They are not
 remappable, and they are not decoration: they answer the *Quit? (Y/N)* prompt
 of a DOS game, and they are the last two tokens of the exit code (§10.8).
@@ -3738,6 +3747,34 @@ go through the keyboard at all: the motion becomes a tagged SDL mouse-motion
 event and the buttons become real `SDL_MOUSEBUTTONDOWN`/`UP` events, which is
 the INT 33h driver's business, not INT 16h's (`docs/INTERRUPTS.md` §5).
 
+▸ **The ESC chip sends the Escape key — and nothing else.** The dark chip at
+the right of the top bar is a `tapKey` for the key name `esc`, so it is the
+same path as every other gamepad key: `push("esc")` → `nativeScancodeFromName`
+→ `SDL_SCANCODE_ESCAPE` (`android/jni/dosbox_android.cpp:199`) → the mapper's
+default bind for that scancode (`DefaultKeys[]`, `src/gui/sdl_mapper.cpp:2168`)
+→ `KEYBOARD_AddKey` → INT 09h → the BIOS buffer. It has **never** opened a menu
+of the app's own; the caption *menu* describes what Escape does *in a game*.
+
+The guest is free to ignore it, and most of the time it does: DOSBox's command
+line has no Escape handling at all (`src/shell/shell.cpp` — no `ESC` anywhere
+in it), and a game that does not bind Escape ignores the key. So "nothing
+happens" is the expected result at the DOS prompt.
+
+▸ **How that was proved, on the device.** A probe was run *inside* the guest —
+a 39-byte `.COM` on the emulated C: drive that reads one key with INT 16h
+AH=00h and prints a letter for the byte it got (`E` for 0x1B, `B` for 0x08,
+`a` for 0x61, `x` for 0x78, `?` for anything else). With the probe waiting,
+the top bar's ESC chip printed **`E`** — byte 0x1B, the Escape key — once per
+press, and the hardware Escape key printed the same. The gamepad's **X** chip
+printed **`x`** (0x78) and the keyboard pad's **a** printed **`a`** (0x61), so
+the chips and the pads all deliver their key; only the *guest* was choosing not
+to act on it. (The probe's own bytes are worth remembering: `3C 1B` / `74 0C`
+compares AL with 0x1B and jumps to the `E` — `B4 45` — and every other branch
+falls through to a `mov al` that *overwrites* AL, so a missing jump turns the
+probe into one that prints `E` for everything. It printed `?` for the ten
+Konami keys and `E` only for the chip, which is what made the difference
+visible.)
+
 ### 10.8 The Konami code, in and out
 
 Game Mode is entered by the **Konami code** on the keyboard, and left by the
@@ -3821,6 +3858,8 @@ by driving the release APK on an emulator.
 | A **remap** survives a restart | 10.6 | CTRL → F5, then the app was killed and relaunched | the stored blob `gm_remaps__` still holds the slot → key mapping, and the button is relabelled |
 | Only the **remappable** buttons are outlined | 10.6 | remap mode on the ACTION profile | SHIFT/TAB/STR/ENT/USE/JUMP outlined; Y/X/ESC/D-pad/trackball/chips not |
 | The gamepad is **a keyboard** to the guest | 10.7 | the whole path read in the source, and the keystrokes landing in the DOS prompt | SDL_KEYDOWN → mapper → `KEYBOARD_AddKey` → IRQ 1 → INT 09h → INT 16h (`docs/INTERRUPTS.md` §6) |
+| The **ESC chip** sends the Escape key | 10.7 | a probe `.COM` run inside the guest, reading INT 16h AH=00h and naming the byte it got | the chip printed **`E`** (0x1B) on every press, the same as the hardware Escape; the **X** chip printed **`x`** (0x78) — the guest ignores Escape, the chip does not fail to send it |
+| The gold **profile button** fits on any pad | 10.1 | the letter-only face on the emulator, and the picker rows beside the names | one glyph: **H**, **A**, **P** — the name never has to be cut short |
 
 ### 11.2 The emulator runs
 
