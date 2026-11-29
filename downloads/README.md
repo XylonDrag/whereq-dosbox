@@ -16,12 +16,13 @@ repository's history, at their own tag — for example
 
 | version | file | size |
 |---|---|---|
-| 1.0.0.22 | [`whereq-dosbox-1.0.0.22.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.22/whereq-dosbox-1.0.0.22.apk) | — |
+| 1.0.0.22 | [`whereq-dosbox-1.0.0.22.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.22/whereq-dosbox-1.0.0.22.apk) | 16 726 556 bytes (16.0 MB) |
 | 1.0.0.21 | [`whereq-dosbox-1.0.0.21.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.21/whereq-dosbox-1.0.0.21.apk) | 16 726 555 bytes (16.0 MB) |
 | 1.0.0.20 | [`whereq-dosbox-1.0.0.20.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.20/whereq-dosbox-1.0.0.20.apk) | 16 725 927 bytes (16.0 MB) |
 | 1.0.0.19 | [`whereq-dosbox-1.0.0.19.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.19/whereq-dosbox-1.0.0.19.apk) | 16 725 927 bytes (16.0 MB) |
 
-* SHA-256 of the 1.0.0.22 APK: *recorded when the release is published*
+* SHA-256 of the 1.0.0.22 APK:
+  `af7ebb67d9b4fcb95e4b84611e62d1e13c48b26145649c532dd820d20a1952ca`
 * SHA-256 of the 1.0.0.21 APK:
   `7892d5ca16eac5b57019a10f2a3f90552a587b33279bffa3394e1dd87f1f3314`
 * SHA-256 of the 1.0.0.20 APK:
