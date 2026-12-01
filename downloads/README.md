@@ -16,11 +16,13 @@ repository's history, at their own tag — for example
 
 | version | file | size |
 |---|---|---|
+| 1.0.0.23 | [`whereq-dosbox-1.0.0.23.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.23/whereq-dosbox-1.0.0.23.apk) | — |
 | 1.0.0.22 | [`whereq-dosbox-1.0.0.22.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.22/whereq-dosbox-1.0.0.22.apk) | 16 726 556 bytes (16.0 MB) |
 | 1.0.0.21 | [`whereq-dosbox-1.0.0.21.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.21/whereq-dosbox-1.0.0.21.apk) | 16 726 555 bytes (16.0 MB) |
 | 1.0.0.20 | [`whereq-dosbox-1.0.0.20.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.20/whereq-dosbox-1.0.0.20.apk) | 16 725 927 bytes (16.0 MB) |
 | 1.0.0.19 | [`whereq-dosbox-1.0.0.19.apk`](https://github.com/whereq/whereq-dosbox/releases/download/v1.0.0.19/whereq-dosbox-1.0.0.19.apk) | 16 725 927 bytes (16.0 MB) |
 
+* SHA-256 of the 1.0.0.23 APK: *recorded when the release is published*
 * SHA-256 of the 1.0.0.22 APK:
   `af7ebb67d9b4fcb95e4b84611e62d1e13c48b26145649c532dd820d20a1952ca`
 * SHA-256 of the 1.0.0.21 APK:
@@ -31,6 +33,39 @@ repository's history, at their own tag — for example
   `39a6c53f9951247c706f08185e54cf7558ae137250866a1d41f27d6ba1ccb568`
 * Signing certificate (SHA-256):
   `b16b480d5a1ff6d35baff0b15fa3fc4b0ee815e500861fbff1b062c9bf7d3933`
+
+## What changed in 1.0.0.23
+
+A release with **one change, in the gamepad's top bar**: the green SAVE button
+now opens the save states, and it stays dimmed until a game is running.
+
+* **The save button does both jobs, and only one.** It used to do two
+  different things depending on how it was pressed, and neither of them was
+  the obvious one. A **tap** quick-saved into the first free slot — the
+  oldest one when all five were full — so the app picked the slot and the
+  player never saw which. A **long press** opened the Save states sheet,
+  which is where saving and loading actually live, but a long press is not
+  discoverable. One button now does one thing: a tap floats the **Save
+  states** sheet over the gamepad, with the game still running behind it. The
+  sheet lists **all five slots of the running game**, and each row carries
+  its own **Save** and **Load** buttons — so the player picks the slot and
+  says whether to save into it or load from it.
+* **The button is dimmed until a game is running.** At a plain DOS prompt
+  there is no machine to snapshot, so the chip is dimmed to 40 % and does not
+  answer; a screen reader is told *"Save states: start a game first"*. The
+  state follows the game this boot is running, and it is re-applied whenever
+  the gamepad is rebuilt — the pads are rebuilt on every remap and every
+  layout change. Loading a slot from a clean prompt is still possible: the
+  Files panel carries a **States** button for every game, so nothing is lost.
+
+The **save-state format did not change** — this is a change in the app layer,
+not in the file — so **every save state written by the earlier releases loads
+normally**, and the APK is signed with the same key, so it installs over
+1.0.0.22 without uninstalling it first.
+
+The **user guide** follows: the save button is in it, with the frames that
+show it — including the one the guide had no picture of, the same gamepad at a
+plain DOS prompt with the button dimmed.
 
 ## What changed in 1.0.0.22
 
