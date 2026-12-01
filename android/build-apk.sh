@@ -22,9 +22,9 @@
 #   --release              build the production APK
 #   --debug                build the debug APK (default)
 #   --keystore PATH        keystore to sign with
-#                           (debug:   build/debug.keystore
+#                           (debug:   keys/debug.keystore
 #                            release: $WHEREQ_RELEASE_KEYSTORE or
-#                                     build/release.keystore)
+#                                     keys/release.keystore)
 #   --ks-pass PASS         keystore password
 #                           (release default: $WHEREQ_RELEASE_STORE_PASS)
 #   --key-pass PASS        key password
@@ -116,7 +116,7 @@ done
 
 # ------------------------------------------------------- signing material ---
 if [ "$MODE" = release ]; then
-  KEYSTORE="${KEYSTORE:-${WHEREQ_RELEASE_KEYSTORE:-$ROOT/build/release.keystore}}"
+  KEYSTORE="${KEYSTORE:-${WHEREQ_RELEASE_KEYSTORE:-$ROOT/keys/release.keystore}}"
   KS_PASS="${KS_PASS:-${WHEREQ_RELEASE_STORE_PASS:-}}"
   KEY_PASS="${KEY_PASS:-${WHEREQ_RELEASE_KEY_PASS:-$KS_PASS}}"
   ALIAS="${ALIAS:-${WHEREQ_RELEASE_ALIAS:-whereq}}"
@@ -135,7 +135,7 @@ EOF
   KEY_DNAME="${WHEREQ_RELEASE_DNAME:-CN=whereq-dosbox, OU=release, O=whereq, L=-, ST=-, C=DE}"
   APK_NAME="whereq-dosbox-release.apk"
 else
-  KEYSTORE="${KEYSTORE:-$ROOT/build/debug.keystore}"
+  KEYSTORE="${KEYSTORE:-$ROOT/keys/debug.keystore}"
   KS_PASS="${KS_PASS:-android}"
   KEY_PASS="${KEY_PASS:-android}"
   ALIAS="${ALIAS:-androiddebugkey}"
@@ -246,6 +246,7 @@ done
 # ----------------------------------------------------------------- sign ---
 if [ ! -f "$KEYSTORE" ]; then
   echo "creating keystore $KEYSTORE ..."
+  mkdir -p "$(dirname "$KEYSTORE")"
   keytool -genkeypair -v -keystore "$KEYSTORE" -storepass "$KS_PASS" -keypass "$KEY_PASS" \
           -alias "$ALIAS" -keyalg RSA -keysize 2048 -validity 10000 \
           -dname "$KEY_DNAME" >/dev/null 2>&1

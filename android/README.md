@@ -190,7 +190,7 @@ What the release build does differently:
 
 | | debug | release |
 |---|---|---|
-| signing key | generated `build/debug.keystore` | `build/release.keystore` (or `$WHEREQ_RELEASE_KEYSTORE`) |
+| signing key | generated `keys/debug.keystore` | `keys/release.keystore` (or `$WHEREQ_RELEASE_KEYSTORE`) |
 | `android:debuggable` | `true` | absent → `false` |
 | `d8` | with debug info | `--release` (no debug info, smaller dex) |
 | `run-as` | works | `package not debuggable` |
@@ -203,7 +203,7 @@ you can pass `--ks-pass` / `--key-pass` / `--keystore` / `--alias`.
 If the keystore does not exist yet, the script creates it and tells you to
 back it up:
 
-> **Back up `build/release.keystore` together with its password.** Without
+> **Back up `keys/release.keystore` together with its password.** Without
 > it the app can no longer be updated in place — a new key means a new
 > signature and Android refuses the upgrade.
 

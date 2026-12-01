@@ -8,7 +8,7 @@ man_MANS = dosbox.1
 # ships the app without it.
 EXTRA_DIST = $(man_MANS) README.video PORTING \
              TECHNICAL-REFERENCE.md USER-GUIDE.md INTERRUPTS.md \
-             PRIVACY.md \
+             PRIVACY.md BUILD-LAYOUT.md \
              $(GUIDE_SCREENSHOTS) $(GUIDE_SCREENSHOTS_N9) \
              $(GUIDE_SCREENSHOTS_N10)
 

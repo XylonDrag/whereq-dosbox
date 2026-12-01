@@ -18,10 +18,11 @@
 #   bootstrap   fetch the SDL2 sources and build the rootless toolchain
 #   native      build the desktop Linux baseline  -> build/install/bin/dosbox
 #   android     build the Android native libraries -> build/android/<abi>/libdosbox.so
-#   apk         package the APK                  -> build/apk/*.apk
+#   apk         package the APK                  -> android/app/build/outputs/apk/
+#                                                    (--legacy-apk -> build/apk/)
 #   all         bootstrap + native + android + apk
 #   icons       regenerate the launcher icons from resources/
-#   clean       remove the build outputs (keeps the toolchain and SDL2)
+#   clean       remove the build outputs (keeps the toolchain, SDL2 and keys/)
 #   distclean   remove everything that was generated, including the toolchain
 #   help        this text
 #
@@ -206,12 +207,17 @@ do_icons() {
 
 do_clean() {
     step "Clean: removing the build outputs"
+    # The two generated trees: build/ (native, desktop, SDL2, the per-ABI
+    # libdosbox.so, and the legacy no-Gradle APK) and the Gradle tree under
+    # android/ (the canonical APK). Both go; the toolchain, the SDL2 sources
+    # and the keys/ keystores stay.
     for d in "$ROOT/build/apk" "$ROOT/build/apk-work" "$ROOT/build/android" \
              "$ROOT/build/install" "$ROOT/build/native" "$ROOT/build/sdl2" \
-             "$ROOT/build/bench"; do
+             "$ROOT/build/sdl2-build" "$ROOT/build/bench" \
+             "$ROOT/android/build" "$ROOT/android/app/build"; do
         if [ -e "$d" ]; then rm -rf "$d"; info "removed ${d#"$ROOT"/}"; fi
     done
-    ok "clean done (the toolchain and the SDL2 sources are still there)"
+    ok "clean done (the toolchain, the SDL2 sources and keys/ are still there)"
 }
 
 do_distclean() {
@@ -264,15 +270,17 @@ do_doctor() {
             info "$(printf '%-13s not built' "$abi")"
         fi
     done
-    for apk in "$ROOT"/build/apk/*.apk; do
+    # The canonical APK is the Gradle output; the legacy no-Gradle path
+    # writes under build/apk. Report whatever is present.
+    for apk in "$ROOT"/android/app/build/outputs/apk/*/*.apk "$ROOT"/build/apk/*.apk; do
         if [ -f "$apk" ]; then
             ok "$(printf '%-13s %s' "apk" "${apk#"$ROOT"/}")"
         fi
     done
 
     step "Signing"
-    if [ -f "$ROOT/build/release.keystore" ]; then
-        ok "release keystore build/release.keystore"
+    if [ -f "$ROOT/keys/release.keystore" ]; then
+        ok "release keystore keys/release.keystore"
         if [ -n "${WHEREQ_RELEASE_STORE_PASS:-}" ]; then
             ok "WHEREQ_RELEASE_STORE_PASS is set"
         else

@@ -602,7 +602,7 @@ save and by the load are identical.
 The APK is built from this repository with Gradle:
 
 ```sh
-WHEREQ_RELEASE_KEYSTORE="$PWD/build/release.keystore" \
+WHEREQ_RELEASE_KEYSTORE="$PWD/keys/release.keystore" \
 WHEREQ_RELEASE_STORE_PASS='<the release key password>' \
 WHEREQ_RELEASE_ALIAS=whereq \
     ./bin/build.sh apk --release

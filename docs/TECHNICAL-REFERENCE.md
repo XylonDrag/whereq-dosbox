@@ -888,7 +888,7 @@ certificate that every release from 1.0.0.6 onwards carries; the APKs before
 that were signed with the previous key and cannot be updated in place by a
 newer build. The keystore itself is **not** in the repository — it lives in the
 CI secret `WHEREQ_RELEASE_KEYSTORE_B64` and, locally, in
-`build/release.keystore` (gitignored). The store password is only ever passed
+`keys/release.keystore` (gitignored). The store password is only ever passed
 through the environment.
 
 ### 3.6 The release script

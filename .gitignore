@@ -88,6 +88,14 @@ Makefile
 *.keystore
 *.jks
 
+# The keystores live in keys/ so that 'build.sh clean' cannot wipe them. The
+# key files themselves are covered by the *.keystore glob above, but a backup
+# (release.keystore.bak) is not - it would end with .bak, not .keystore. So
+# ignore everything under keys/ and let the README back in: the convention
+# has to be written down, and the keys must never be.
+keys/*
+!keys/README.md
+
 # The published APKs live in the GitHub releases, not in the repository: CI
 # builds them from the release tag and publishes them there. A local build
 # dropped into downloads/ is build output - do not commit it.

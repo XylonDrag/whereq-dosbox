@@ -280,7 +280,7 @@ bin/build.sh apk --release
 | `WHEREQ_RELEASE_STORE_PASS` | password that unlocks the keystore file | none — the build refuses to run without it |
 | `WHEREQ_RELEASE_KEY_PASS` | password of the private key inside the keystore | the store password |
 | `WHEREQ_RELEASE_ALIAS` | name of the key entry | `whereq` |
-| `WHEREQ_RELEASE_KEYSTORE` | path to the keystore | `build/release.keystore` |
+| `WHEREQ_RELEASE_KEYSTORE` | path to the keystore | `keys/release.keystore` |
 | `WHEREQ_RELEASE_DNAME` | X.509 name, used only when a new keystore is created | `CN=whereq-dosbox, OU=release, O=whereq, L=-, ST=-, C=DE` |
 
 Keep the password out of the shell history:
@@ -291,8 +291,9 @@ export WHEREQ_RELEASE_STORE_PASS
 bin/build.sh apk --release
 ```
 
-The keystore itself is never committed (`*.keystore` is in `.gitignore`).
-If `build/release.keystore` does not exist yet, the script creates it and
+The keystore itself is never committed (`keys/*` is in `.gitignore`, except for
+the `keys/README.md` that documents the convention).
+If `keys/release.keystore` does not exist yet, the script creates it and
 reminds you to back it up together with its password — without it the app can
 no longer be updated in place.
 
@@ -358,7 +359,7 @@ back to the environment variables:
 
 ```properties
 # android/keystore.properties  (gitignored)
-storeFile=/home/whereq/git/whereq-dosbox/build/release.keystore
+storeFile=/home/whereq/git/whereq-dosbox/keys/release.keystore
 storePassword=...
 keyAlias=whereq
 keyPassword=...
@@ -530,7 +531,7 @@ The release build needs the release key; without it the APK falls back to the
 debug key and cannot be installed over a release-signed app:
 
 ```sh
-export WHEREQ_RELEASE_KEYSTORE="$PWD/build/release.keystore"
+export WHEREQ_RELEASE_KEYSTORE="$PWD/keys/release.keystore"
 export WHEREQ_RELEASE_STORE_PASS='<keystore password>'
 export WHEREQ_RELEASE_ALIAS=whereq
 bin/build.sh apk --release
@@ -612,7 +613,7 @@ build/
 | `No such file or directory: .../configure` | the tree was cloned without it: run `bin/build.sh bootstrap` |
 | `failed to load the jniLibs` in Gradle | build the libraries first: `bin/build.sh android` |
 | `INSTALL_FAILED_UPDATE_INCOMPATIBLE` | a release APK over a debug install: `adb uninstall com.whereq.dosbox` first |
-| `keystore password was incorrect` | wrong password, or the keystore was created with a different one — check with `keytool -list -keystore build/release.keystore` |
+| `keystore password was incorrect` | wrong password, or the keystore was created with a different one — check with `keytool -list -keystore keys/release.keystore` |
 | The emulator shows a black screen | the SDL2 static library is stale: `rm -rf build/sdl2 && bin/build.sh android` |
 
 ---
