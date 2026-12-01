@@ -279,12 +279,15 @@ used with it.
 | **A** | **Action** | 8-way D-pad and the face buttons |
 | **P** | **Point & click** | the big mouse buttons and a trackball |
 
-**The green save button next to it — the floppy-disk icon — saves the game
-without leaving the gamepad.** Tap it and the running machine is frozen into a
-slot straight away — the first free one, or, when all five are full, the
-oldest, so the four newest saves are the ones that survive. Hold it and the
-**Save states** sheet opens over the gamepad, so a slot can be picked by hand;
-Game Mode is still there when the sheet closes.
+**The green save button next to it — the floppy-disk icon — opens the save
+states without leaving the gamepad.** Tap it and the **Save states** sheet
+floats over the gamepad, with the game still running behind it: all five slots
+of the running game, each with its own **Save** and **Load** buttons. Pick the
+slot, say whether to save into it or load from it, and Game Mode is still there
+when the sheet closes.
+
+Before a game is running there is nothing to freeze, so the button stays dimmed
+until one starts.
 
 **The ESC button at the far right of the bar sends the Escape key to the
 game** — the same Escape a game uses for its own menu, or to cancel what it is
