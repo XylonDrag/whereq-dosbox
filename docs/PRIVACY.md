@@ -3,7 +3,7 @@
 **Effective date:** 18 November 2026
 **Applies to:** WhereQ-DOSBox for Android, package `com.whereq.dosbox`, and
 every build published under that package name.
-**Developer:** WhereQ — <googol.zhang@gmail.com>
+**Developer:** WhereQ — <whereq@gmail.com>
 **This document:** [`docs/PRIVACY.md`](https://github.com/whereq/whereq-dosbox/blob/main/docs/PRIVACY.md)
 **Source code and licences:** <https://github.com/whereq/whereq-dosbox>
 
@@ -113,7 +113,7 @@ public: every version of this document is one commit away.
 
 Questions about this policy:
 
-* **Email:** <googol.zhang@gmail.com>
+* **Email:** <whereq@gmail.com>
 * **This document:**
   <https://github.com/whereq/whereq-dosbox/blob/main/docs/PRIVACY.md>
 * **Source code and licences:** <https://github.com/whereq/whereq-dosbox>
