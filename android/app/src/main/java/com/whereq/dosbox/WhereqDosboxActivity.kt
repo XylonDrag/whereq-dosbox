@@ -308,8 +308,6 @@ class WhereqDosboxActivity : SDLActivity() {
                 override fun onDpadChanged(dpad: GameModeView.Dpad) = saveGameDpad(dpad)
                 override fun onRemapsChanged(remaps: Map<String, String>) = saveGameRemaps(remaps)
 
-                override fun onQuickSaveRequested() = quickSaveFromGameMode()
-
                 override fun onStatesRequested() = openStatesFromGameMode()
             })
             val lp = FrameLayout.LayoutParams(
@@ -321,6 +319,9 @@ class WhereqDosboxActivity : SDLActivity() {
         // Restore the per-game choice before showing, without notifying back, in
         // one shot (one layout pass).
         view.restoreState(loadGameProfile(), loadGameDpad(), loadGameRemaps())
+        // The SAVE chip is only alive while a game is: at a plain DOS prompt
+        // there is no machine to snapshot, so it is greyed out.
+        view.setGameLive(currentGameFolder != null)
         keyboard?.visibility = View.GONE
         view.visibility = View.VISIBLE
     }
@@ -729,43 +730,8 @@ class WhereqDosboxActivity : SDLActivity() {
     }
 
     /**
-     * The slot a quick save should write to: the first one that is still free,
-     * and - when they are all full - the oldest, so the four newest saves are
-     * the ones that survive.
-     */
-    private fun nextFreeSlot(bundle: GameBundle): Int {
-        var oldestSlot = 1
-        var oldestTime = Long.MAX_VALUE
-        for (slot in 1..SaveStore.STATE_SLOTS) {
-            if (savingSlots.contains(slot)) continue
-            val time = slotTime(bundle, slot)
-            if (time == null) return slot
-            if (time < oldestTime) {
-                oldestTime = time
-                oldestSlot = slot
-            }
-        }
-        return oldestSlot
-    }
-
-    /**
-     * The gamepad's SAVE button: snapshot the running game into a slot without
-     * going back to the keyboard pads for the Save states sheet.
-     */
-    private fun quickSaveFromGameMode() {
-        val bundle = runningBundle()
-        if (bundle == null) {
-            Toast.makeText(
-                this, "Start a game first — there is nothing to save yet", Toast.LENGTH_SHORT
-            ).show()
-            return
-        }
-        saveState(bundle, nextFreeSlot(bundle), announce = true)
-    }
-
-    /**
-     * The gamepad's SAVE button, held: open the Save states sheet over the
-     * gamepad, so a slot can be picked. Game Mode is still there behind it.
+     * The gamepad's SAVE button: open the Save states sheet over the gamepad,
+     * where a slot can be saved into or loaded from.
      */
     private fun openStatesFromGameMode() {
         val bundle = runningBundle()
@@ -808,6 +774,9 @@ class WhereqDosboxActivity : SDLActivity() {
                 // after a normal launch, and a game that was only ever restored
                 // could not be saved at all.
                 currentGameFolder = bundle.folder
+                // The restored game is a running game, so the gamepad's SAVE
+                // chip comes alive with it.
+                gameMode?.setGameLive(true)
                 launcher?.setCurrentGame(bundle.folder)
                 // The restored game is also the one to resume after a restart.
                 getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE)

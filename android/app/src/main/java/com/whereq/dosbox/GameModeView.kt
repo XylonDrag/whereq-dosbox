@@ -67,21 +67,50 @@ class GameModeView(context: Context) : FrameLayout(context) {
         fun onRemapsChanged(remaps: Map<String, String>)
 
         /**
-         * The player tapped SAVE on the gamepad: save the running game into a
-         * slot now, without leaving Game Mode for the keyboard.
-         */
-        fun onQuickSaveRequested()
-
-        /**
-         * The player held SAVE: open the Save states sheet, so a slot can be
-         * picked. The sheet opens over the gamepad, and Game Mode is still
-         * there when it closes.
+         * The player tapped SAVE on the gamepad: open the Save states sheet over
+         * it, where a slot can be saved into or loaded from. The sheet is a
+         * dialog of its own, so it floats over the gamepad, and Game Mode is
+         * still there when it closes.
          */
         fun onStatesRequested()
     }
 
     private var listener: Listener? = null
     fun setListener(l: Listener?) { listener = l }
+
+    /**
+     * The SAVE chip, so it can be enabled or dimmed when the game changes.
+     * It is rebuilt with the pads, so the state is re-applied every time.
+     */
+    private var saveChip: LinearLayout? = null
+
+    /**
+     * Whether a game is running. The SAVE chip is dead without one - there is
+     * no machine to snapshot - so it is dimmed and does not answer.
+     */
+    private var gameLive = false
+
+    /**
+     * Whether a game is running. The chip only opens the save states when
+     * there is something to save or load; at a plain DOS prompt it is greyed
+     * out and says so when it is read out.
+     */
+    fun setGameLive(live: Boolean) {
+        gameLive = live
+        applySaveChipState()
+    }
+
+    /** The SAVE chip's enabled state and its look, in one place. */
+    private fun applySaveChipState() {
+        val chip = saveChip ?: return
+        chip.isEnabled = gameLive
+        chip.alpha = if (gameLive) 1f else 0.4f
+        chip.contentDescription = if (gameLive) {
+            "Save states: save the running game, or load a slot"
+        } else {
+            "Save states: start a game first"
+        }
+    }
 
     private var profile = Profile.HYBRID
     private var dpad = Dpad.ARROWS
@@ -315,9 +344,10 @@ class GameModeView(context: Context) : FrameLayout(context) {
             gold.setOnLongClickListener { showProfilePicker(); true }
             row.addView(weight(gold, 1f, gap = 2))
 
-            // SAVE: the gamepad's own way to reach the save states, so a
-            // snapshot does not need the keyboard pads. Tap saves into a slot
-            // right away; hold opens the Save states sheet to pick one.
+            // SAVE: the gamepad's own way into the save states, so a snapshot
+            // does not need the keyboard pads. A tap opens the Save states
+            // sheet over the gamepad, where the player picks a slot and says
+            // whether to save into it or load from it - one button for both.
             // It sits with the other app-level controls (the profile button
             // and ESC), and it is green because green is the colour this app
             // uses for a save state everywhere else.
@@ -329,8 +359,9 @@ class GameModeView(context: Context) : FrameLayout(context) {
             val save = iconChip(R.drawable.ic_save, "state", COLOR_SAVE,
                 textColor = COLOR_TEXT_ON_SAVE, subTextColor = COLOR_SUB_ON_SAVE,
                 insetH = 10, insetV = 5)
-            save.setOnClickListener { listener?.onQuickSaveRequested() }
-            save.setOnLongClickListener { listener?.onStatesRequested(); true }
+            save.setOnClickListener { listener?.onStatesRequested() }
+            saveChip = save
+            applySaveChipState()
             row.addView(fitted(save, gap = 2))
 
             row.addView(fitted(tapKey("ESC", "menu", "esc", COLOR_KEY_DARK,

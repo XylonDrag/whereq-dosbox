@@ -309,7 +309,7 @@ a filename and let the stock DOS machinery do the work. Each bundle gets a
 generated `RUN.BAT` (`android/app/src/main/java/com/whereq/dosbox/GameLibrary.kt:528-558`)
 that mounts the drives, changes to the game folder and runs the entry file;
 the launcher appends its DOS path to the emulator's `[autoexec]` section
-(`android/app/src/main/java/com/whereq/dosbox/WhereqDosboxActivity.kt:1587-1592`).
+(`android/app/src/main/java/com/whereq/dosbox/WhereqDosboxActivity.kt:1556-1561`).
 
 So the guest path for starting a game is entirely stock:
 
