@@ -289,6 +289,8 @@ when the sheet closes.
 Before a game is running there is nothing to freeze, so the button stays dimmed
 until one starts.
 
+![The same gamepad at a plain DOS prompt — the save button is dimmed, because there is nothing to freeze](screenshots/android-n12-34-game-mode-no-game.png)
+
 **The ESC button at the far right of the bar sends the Escape key to the
 game** — the same Escape a game uses for its own menu, or to cancel what it is
 doing. It is not an app menu: nothing opens in WhereQ-DOSBox when you press it.
@@ -296,7 +298,7 @@ In Game Mode it is worth having, because the keyboard pads are hidden and this
 is the only Escape key on screen. A game that does not use Escape — the DOS
 prompt, for one — simply ignores the key.
 
-![The Save states sheet over the gamepad — five slots, with the green save button still in the top bar](screenshots/android-n12-13-game-mode-save-sheet.png)
+![The Save states sheet over the gamepad — five slots, each with its own Save and Load, and the green save button still in the top bar](screenshots/android-n12-13-game-mode-save-sheet.png)
 
 ![The Game profile picker — H for Hybrid, A for Action, P for Point & click, and Remap buttons…](screenshots/android-n12-09-game-mode-profile-picker.png)
 

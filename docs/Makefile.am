@@ -125,3 +125,4 @@ GUIDE_SCREENSHOTS_N10 = \
   screenshots/android-n12-31-running-in-background.png \
   screenshots/android-n12-32-tap-to-return.png \
   screenshots/android-n12-33-narrow-18x9.png \
+  screenshots/android-n12-34-game-mode-no-game.png \
