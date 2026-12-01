@@ -68,6 +68,10 @@ The **user guide** follows: the save button is in it, with the frames that
 show it — including the one the guide had no picture of, the same gamepad at a
 plain DOS prompt with the button dimmed.
 
+The whole of this release — the SAVE button opening the save states with a
+game running, the dimmed chip at a plain DOS prompt, and the app around them —
+was checked on a **real phone**, not only in the emulator.
+
 ## What changed in 1.0.0.22
 
 A release with **one change, in the gamepad's top bar**: the gold profile
