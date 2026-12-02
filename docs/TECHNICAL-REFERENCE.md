@@ -3591,6 +3591,14 @@ discoverable.) The sheet is a dialog of its own, so it can float over the
 gamepad on its own — the Files panel behind it would only hide the game the
 player is in the middle of.
 
+▸ **The sheet scrolls.** Five slots, the hint above them and the *Load saves
+from a folder…* link below them are more than a phone in landscape can show at
+once, and a plain `LinearLayout` in a dialog is **clipped**, not scrolled — the
+last slot was cut off with no way to reach it. The sheet's content goes into a
+`ScrollView`, so every slot is reachable on every screen, and the link at the
+bottom comes back into view by scrolling. The same sheet is used from the
+launcher's **States** button, so the fix covers both ways in.
+
 ▸ **The chip is only alive while a game is.** There is no machine to snapshot
 at a plain DOS prompt, so the chip is dimmed to 40 % and does not answer; a
 screen reader is told *"Save states: start a game first"*. The state follows

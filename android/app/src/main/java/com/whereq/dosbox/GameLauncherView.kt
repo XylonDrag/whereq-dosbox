@@ -628,9 +628,18 @@ class GameLauncherView(context: Context, private val listener: Listener) : Frame
             column.addView(connect)
         }
 
+        // The sheet can be taller than the screen: five slots, the hint above
+        // them and the folder link below them do not fit on a phone held in
+        // landscape. A plain LinearLayout in a dialog is *clipped*, not
+        // scrolled - the last slot was cut off with no way to reach it - so
+        // the whole sheet goes into a ScrollView and every slot is reachable.
+        val scroll = ScrollView(context)
+        scroll.isVerticalScrollBarEnabled = true
+        scroll.addView(column)
+
         dialog = AlertDialog.Builder(context)
             .setTitle("Save states — " + bundle.displayName)
-            .setView(column)
+            .setView(scroll)
             .setNegativeButton("Close", null)
             .create()
         dialog.show()

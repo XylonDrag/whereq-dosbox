@@ -284,7 +284,8 @@ states without leaving the gamepad.** Tap it and the **Save states** sheet
 floats over the gamepad, with the game still running behind it: all five slots
 of the running game, each with its own **Save** and **Load** buttons. Pick the
 slot, say whether to save into it or load from it, and Game Mode is still there
-when the sheet closes.
+when the sheet closes. On a short screen the sheet scrolls, so the last slot is
+always within reach.
 
 Before a game is running there is nothing to freeze, so the button stays dimmed
 until one starts.
@@ -379,7 +380,8 @@ Press **File**, then **States** next to the game:
 ![The Save states sheet, with five empty slots](screenshots/android-n12-15-states-empty.png)
 
 There are five slots. Press **Save** to freeze the game into slot 1, and the
-sheet shows when you did it:
+sheet shows when you did it. On a screen too short for the whole sheet, scroll
+it — every slot is within reach.
 
 ![The sheet with three saved slots — Slot 1 says 2 minutes ago, and Slots 2 and 3 say Yesterday 10:00 and Yesterday 20:00](screenshots/android-n12-19-states-slot.png)
 
