@@ -526,6 +526,20 @@ class GameLibrary(
      */
     @Throws(IOException::class)
     private fun writeRunBat(folder: File, folderName: String, entry: String, script: String?) {
+        BufferedOutputStream(FileOutputStream(File(folder, RUN_BAT))).use { out ->
+            out.write(runBatText(folderName, entry, script).toByteArray(Charsets.ISO_8859_1))
+        }
+    }
+
+    /**
+     * The text of the batch file the app types into DOSBox.
+     *
+     * Kept pure (no file or Android calls) so the boot line can be checked
+     * without a device: the Dune bundle's `RUN.BAT` must CD into the game
+     * folder and run `DUNE2.EXE` — that is what Play boots (see
+     * `GameLibraryTest`).
+     */
+    internal fun runBatText(folderName: String, entry: String, script: String?): String {
         val text = StringBuilder()
         text.append("@ECHO OFF\r\n")
         // Also expose the game folder as A: and B:. Many DOS games were shipped
@@ -541,7 +555,8 @@ class GameLibrary(
         if (script != null) {
             // Custom launch: CD to the game root and run the user's commands, so
             // they control any further CD and the order drivers are loaded in.
-            text.append("CD \\").append(GAMES_DIR).append('\\').append(folderName).append("\r\n")
+            text.append("CD \\").append(GAMES_DIR).append('\\').append(folderName)
+                .append("\r\n")
             for (line in script.split("\n")) {
                 val trimmed = line.trim()
                 if (trimmed.isNotEmpty()) {
@@ -565,10 +580,7 @@ class GameLibrary(
             }
             text.append("\r\n")
         }
-
-        BufferedOutputStream(FileOutputStream(File(folder, RUN_BAT))).use { out ->
-            out.write(text.toString().toByteArray(Charsets.ISO_8859_1))
-        }
+        return text.toString()
     }
 
     private fun nextIndex(): Int {

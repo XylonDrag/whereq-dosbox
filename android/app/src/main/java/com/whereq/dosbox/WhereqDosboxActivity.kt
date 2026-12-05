@@ -1348,6 +1348,9 @@ class WhereqDosboxActivity : SDLActivity() {
         // PAK). Once the set is complete, Play boots as usual.
         if (bundle.displayName == DuneImport.DUNE_DISPLAY_NAME) {
             val folder = DuneImport.bundleFolder(library, bundle)
+            // Belt and braces: the default DUNE.CFG heals a bundle that lost
+            // its config, so Play is never blocked on a file the app ships.
+            DuneImport.ensureDefaultCfg(this, folder)
             val result = DuneImport.check(folder)
             if (!result.isComplete) {
                 showDuneImport(bundle, result)
@@ -1368,12 +1371,19 @@ class WhereqDosboxActivity : SDLActivity() {
      */
     private fun preseedDuneBundle() {
         if (DuneImport.findDuneBundle(library) != null) return
+        val context = this
         workScope.launch {
             installMutex.withLock {
                 withContext(Dispatchers.IO) {
                     try {
                         assets.open(DuneImport.BUNDLE_ASSET).use { input ->
-                            library.install(input, DuneImport.DUNE_DISPLAY_NAME)
+                            val bundle = library.install(input, DuneImport.DUNE_DISPLAY_NAME)
+                            // Fresh install: the default DUNE.CFG lands with
+                            // the bundle, so the game is bootable even when
+                            // the player's folder never had one.
+                            DuneImport.ensureDefaultCfg(
+                                context, DuneImport.bundleFolder(library, bundle)
+                            )
                         }
                         Log.i(TAG, "pre-seeded the Dune 2 Sandworm bundle")
                     } catch (e: Exception) {
@@ -1460,6 +1470,9 @@ class WhereqDosboxActivity : SDLActivity() {
      */
     private fun finishDuneImport(bundle: GameBundle, outcome: DuneImport.ImportOutcome) {
         val folder = DuneImport.bundleFolder(library, bundle)
+        // The default DUNE.CFG lands here too, so an existing install (or a
+        // folder without one) is covered by the same re-import.
+        val defaultInstalled = DuneImport.ensureDefaultCfg(this, folder)
         val result = DuneImport.check(folder)
         if (outcome.copied.isEmpty() && outcome.warnings.isEmpty()) {
             launcher?.setStatus("No Dune II data files found in that pick.")
@@ -1477,6 +1490,14 @@ class WhereqDosboxActivity : SDLActivity() {
         updateDuneLauncherStatus()
         if (outcome.warnings.isNotEmpty()) {
             Toast.makeText(this, outcome.warnings.joinToString("\n"), Toast.LENGTH_LONG).show()
+        }
+        if (defaultInstalled) {
+            Toast.makeText(
+                this,
+                "No DUNE.CFG in your folder — installed the default setup " +
+                    "(SoundBlaster sound).",
+                Toast.LENGTH_LONG
+            ).show()
         }
         showDuneImport(bundle, result)
     }

@@ -44,20 +44,44 @@ object DuneImport {
 
     /**
      * The Dune II data files the game needs. From the exe's own string table
-     * / Dune Dynasty `FILELIST.TXT` (feasibility doc §1).
+     * / Dune Dynasty `FILELIST.TXT` (feasibility doc §1), plus the files the
+     * phone test and the DOSBox boot test proved the game refuses to run
+     * without:
+     * - `SETUP.EXE` + `DUNE.CFG` (1.0.0.1 phone test): without `DUNE.CFG`,
+     *   `DUNE2.EXE` prints "The setup program must be run first." and exits.
+     * - `SOUND.PAK` (DOSBox boot test, 2026-12-05): with the cfg present
+     *   but no `SOUND.PAK`, the game prints "IO error with SOUND.PAK (2)"
+     *   and exits.
+     * - `SCENARIO.PAK` (same test): with `SOUND.PAK` added but no
+     *   `SCENARIO.PAK`, it prints "IO error with SCENARIO.PAK (2)" and
+     *   exits. With all fourteen files the game boots to the Virgin logo.
+     * All ten PAKs: `INTROVOC.PAK` is the intro voices, and the game still
+     * wants the file present.
+     *
+     * Deliberately NOT required: `HOUSE.INI` and `REGION*.INI` — the game
+     * runs fine without them (Phase 0 desktop test), and Jesse's own
+     * install has neither, so requiring them made the checklist
+     * uncompletable and Play could never boot the game (1.0.0.1).
      */
     val REQUIRED_FILES = listOf(
         "DUNE.PAK", "ATRE.PAK", "HARK.PAK", "ORDOS.PAK", "MERC.PAK",
         "MENTAT.PAK", "ENGLISH.PAK", "FINALE.PAK", "INTRO.PAK",
-        "HOUSE.INI",
+        "INTROVOC.PAK",
+        "SOUND.PAK", "SCENARIO.PAK",
+        "SETUP.EXE", "DUNE.CFG",
     )
 
     /**
-     * Optional data files: missing them does not block play. `DUNE.CFG`
-     * (sound/video setup) is created by the game on first run;
-     * `INTROVOC.PAK` is only the intro voices.
+     * Optional data files: missing them does not block play. `HOUSE.INI`
+     * (house colours) is only read when present; `VOC.PAK` (unit voices),
+     * `HERC.PAK` and `XTRE.PAK` are part of a full install and are copied
+     * when the player's folder has them, but the game boots without them
+     * (DOSBox boot test, 2026-12-05).
      */
-    val OPTIONAL_FILES = listOf("INTROVOC.PAK", "DUNE.CFG")
+    val OPTIONAL_FILES = listOf("HOUSE.INI", "VOC.PAK", "HERC.PAK", "XTRE.PAK")
+
+    /** The shipped fallback `DUNE.CFG`, used when the player's folder has none. */
+    const val DEFAULT_CFG_ASSET = "dune2_default.cfg"
 
     /** The mod's own files — an import never overwrites these. */
     val MOD_FILES = listOf("DUNE2.EXE", "PROFILE.INI", "SCENA001.INI")
@@ -67,7 +91,9 @@ object DuneImport {
 
     /** The hard minimum to even reach the menu. */
     const val MINIMUM_NOTE =
-        "DUNE.PAK + ENGLISH.PAK + HOUSE.INI are the hard minimum to reach the menu."
+        "The game needs all 14 files above to boot — without DUNE.CFG it " +
+            "refuses to run, and without SOUND.PAK / SCENARIO.PAK it exits " +
+            "with an IO error."
 
     /** What the import found in the bundle folder. */
     class CheckResult(
@@ -82,7 +108,7 @@ object DuneImport {
     ) {
         /** True when the game can boot: everything required is present. */
         val isComplete: Boolean
-            get() = missing.isEmpty() && hasRegion && hasScenario
+            get() = missing.isEmpty()
     }
 
     /** What one import run copied. */
@@ -118,13 +144,38 @@ object DuneImport {
         return CheckResult(missing, optionalMissing, hasRegion, hasScenario)
     }
 
+    /**
+     * Installs the shipped default `DUNE.CFG` when the bundle folder has none.
+     *
+     * `DUNE2.EXE` refuses to run without `DUNE.CFG` ("The setup program must
+     * be run first."), and a player whose folder never had one run would be
+     * stuck: the default is Jesse's own proven config (10 bytes, SoundBlaster
+     * setup, byte-identical to the one in the verified desktop runs), so the
+     * game boots with sound. A player-supplied `DUNE.CFG` always wins: this
+     * only writes when the file is absent, and a later import overwrites it
+     * with the player's own copy.
+     *
+     * @return true when the default was installed.
+     */
+    fun ensureDefaultCfg(context: Context, folder: File): Boolean {
+        val target = File(folder, "DUNE.CFG")
+        if (target.exists()) return false
+        return try {
+            if (!folder.exists() && !folder.mkdirs()) return false
+            context.assets.open(DEFAULT_CFG_ASSET).use { input ->
+                FileOutputStream(target).use { out -> input.copyTo(out) }
+            }
+            Log.i(TAG, "installed the default DUNE.CFG")
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "could not install the default DUNE.CFG", e)
+            false
+        }
+    }
+
     /** Human-readable list of what is still missing, for the dialog/toast. */
     fun missingText(result: CheckResult): String {
-        val parts = ArrayList<String>()
-        parts.addAll(result.missing)
-        if (!result.hasRegion) parts.add("REGION*.INI (at least one)")
-        if (!result.hasScenario) parts.add("SCEN*.INI (at least one)")
-        return parts.joinToString(", ")
+        return result.missing.joinToString(", ")
     }
 
     /**
