@@ -14,6 +14,8 @@ import android.text.format.DateUtils
 import android.util.Log
 import android.view.Gravity
 import android.view.KeyEvent
+import android.view.MotionEvent
+import android.view.SurfaceView
 import android.view.View
 import android.view.WindowManager
 import android.window.OnBackInvokedCallback
@@ -256,6 +258,25 @@ class WhereqDosboxActivity : SDLActivity() {
     }
 
     /**
+     * On-screen input log (1.0.0.5, diagnostic): every touch-down is logged
+     * with the deepest view under the finger and whether anything consumed
+     * it, so a dead control shows up on the phone itself instead of
+     * silently doing nothing. Only touch-downs are logged (moves would
+     * flood the six-line strip); the key/pad pushes log themselves from
+     * [VirtualKeyboardView] / [DuneRtsOverlay].
+     */
+    override fun dispatchTouchEvent(ev: MotionEvent): Boolean {
+        val isDown = ev.action == MotionEvent.ACTION_DOWN ||
+            ev.action == MotionEvent.ACTION_POINTER_DOWN
+        val handled = super.dispatchTouchEvent(ev)
+        if (isDown) {
+            val hit = DuneInputLog.describeHitAt(window.decorView, ev.rawX, ev.rawY)
+            DuneInputLog.log(DuneInputLog.formatTouch(ev.rawX, ev.rawY, hit, handled))
+        }
+        return handled
+    }
+
+    /**
      * Installs the bundle of an `ACTION_VIEW` intent.
      *
      * That is how a bundle reaches the app when the user picks it in a file
@@ -308,6 +329,14 @@ class WhereqDosboxActivity : SDLActivity() {
             rtsOverlay?.setPadBottomMargin(
                 if (isBar) DuneRtsOverlay.BAR_CLEARANCE_DP else 0
             )
+            // 1.0.0.5: on-screen log, so a layout rebuild (e.g. on rotate)
+            // shows up with the pad clearance it chose.
+            DuneInputLog.log(
+                DuneInputLog.formatLayout(
+                    isBar,
+                    if (isBar) DuneRtsOverlay.BAR_CLEARANCE_DP else 0,
+                )
+            )
         }
 
         // Full-screen overlay: the keyboard positions its keys beside the DOS
@@ -321,6 +350,32 @@ class WhereqDosboxActivity : SDLActivity() {
         this.keyboard = keyboard
 
         installDuneRtsOverlay()
+
+        // 1.0.0.5: the on-screen input log, on top of the keyboard and the
+        // pad (it is added last, so it is drawn last) — see DuneInputLog.
+        // The state line says what the phone is starting with: whether the
+        // RTS pad is showing, and whether SDL's surface is even in the view
+        // tree (it is created by SDLActivity's onCreate, which ran before
+        // this). The keyboard layout itself is logged by the
+        // onLayoutModeChanged listener when rebuildControls runs, a moment
+        // later — it is not known yet here (the first layout pass has not
+        // run, so isBarLayout would still read false).
+        DuneInputLog.install(this)
+        DuneInputLog.log(
+            "pad=${if (rtsOverlay?.isPadVisible() == true) "shown" else "hidden"} " +
+                "SDL surface=${if (hasSdlSurface(window.decorView)) "present" else "absent"}"
+        )
+    }
+
+    /** @return true when an SDL surface (the emulator's picture) is in the tree. */
+    private fun hasSdlSurface(v: View): Boolean {
+        if (v is SurfaceView) return true
+        if (v is android.view.ViewGroup) {
+            for (i in 0 until v.childCount) {
+                if (hasSdlSurface(v.getChildAt(i))) return true
+            }
+        }
+        return false
     }
 
     /**
@@ -339,8 +394,20 @@ class WhereqDosboxActivity : SDLActivity() {
                 DuneImport.DUNE_DISPLAY_NAME
         overlay.visibility = if (isDuneGame) View.VISIBLE else View.GONE
         if (isDuneGame && folder != null) {
-            val visible = getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE)
-                .getBoolean(KEY_DUNE_RTS_PREFIX + folder, true)
+            val prefs = getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE)
+            // 1.0.0.5: Jesse plays in landscape with the pad HIDDEN — his
+            // screenshot shows the RTS toggle but no 12-button pad, and the
+            // 1.0.0.4 pad-lift fix was portrait bar-layout only, so it could
+            // not have helped him. The remembered choice is reset once, so
+            // the pad is visible again on this upgrade; he can still hide
+            // it with the toggle afterwards, and that choice sticks.
+            if (!prefs.getBoolean(KEY_DUNE_RTS_RESET_105, false)) {
+                prefs.edit()
+                    .putBoolean(KEY_DUNE_RTS_RESET_105, true)
+                    .putBoolean(KEY_DUNE_RTS_PREFIX + folder, true)
+                    .apply()
+            }
+            val visible = prefs.getBoolean(KEY_DUNE_RTS_PREFIX + folder, true)
             overlay.setPadVisible(visible)
             overlay.onToggle = { shown ->
                 getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE).edit()
@@ -1385,6 +1452,29 @@ class WhereqDosboxActivity : SDLActivity() {
             // Belt and braces: the default DUNE.CFG heals a bundle that lost
             // its config, so Play is never blocked on a file the app ships.
             DuneImport.ensureDefaultCfg(this, folder)
+            // 1.0.0.5: an existing folder keeps its DUNE.CFG — the default
+            // above only lands when the file is absent, so Jesse's Sound
+            // Canvas config survived every upgrade and the music stayed
+            // silent. Replace it with the Sound Blaster config when it is
+            // one of the known shipped defaults; a config the player chose
+            // himself is left alone, and a folder-pick import still wins.
+            // This runs on Play, so it reaches the folder before DOSBox
+            // boots and reads the config.
+            when (DuneImport.applySoundBlasterConfig(folder)) {
+                DuneImport.CfgOutcome.APPLIED -> {
+                    Log.i(TAG, "replaced a shipped DUNE.CFG with the Sound Blaster config")
+                    DuneInputLog.log("CFG Sound Blaster applied (was shipped default)")
+                }
+                DuneImport.CfgOutcome.ALREADY ->
+                    DuneInputLog.log("CFG already Sound Blaster")
+                DuneImport.CfgOutcome.CUSTOM ->
+                    DuneInputLog.log("CFG custom — left alone")
+                DuneImport.CfgOutcome.MISSING -> {
+                    // ensureDefaultCfg above installed the default.
+                }
+                DuneImport.CfgOutcome.FAILED ->
+                    Log.w(TAG, "could not check the DUNE.CFG")
+            }
             val result = DuneImport.check(folder)
             if (!result.isComplete) {
                 showDuneImport(bundle, result)
@@ -2006,6 +2096,12 @@ class WhereqDosboxActivity : SDLActivity() {
 
         /** Per-game RTS pad memory: the folder is appended to the prefix. */
         private const val KEY_DUNE_RTS_PREFIX = "dune_rts_"
+
+        /**
+         * 1.0.0.5: the RTS pad's remembered visibility was reset once, so
+         * the pad shows again after the upgrade (see installDuneRtsOverlay).
+         */
+        private const val KEY_DUNE_RTS_RESET_105 = "dune_rts_reset_105"
 
         /**
          * @return the document of the download folder, so the picker can start

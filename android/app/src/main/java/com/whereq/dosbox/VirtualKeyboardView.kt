@@ -1103,9 +1103,17 @@ class VirtualKeyboardView(context: Context) : FrameLayout(context) {
         val scancode = scancodeOf(keyName)
         if (scancode == 0) {
             Log.w(TAG, "ignoring unknown key $keyName")
+            DuneInputLog.log("KEY $keyName ? scancode=0")
             return
         }
-        if (!DosboxNative.nativePushKey(scancode, pressed)) {
+        // 1.0.0.5: on-screen log, so a dead key shows up as
+        // "KEY esc(41) down ok=false" instead of silently doing nothing.
+        // ok=false means SDL video is not up yet (nativePushKey drops the
+        // event before it reaches the mapper); ok=true means the event is
+        // queued and the game itself is ignoring it.
+        val ok = DosboxNative.nativePushKey(scancode, pressed)
+        DuneInputLog.log(DuneInputLog.formatKey(keyName, scancode, pressed, ok))
+        if (!ok) {
             Log.w(TAG, "could not push " + keyName + (if (pressed) " down" else " up"))
             return
         }

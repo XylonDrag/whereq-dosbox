@@ -93,15 +93,120 @@ object DuneImport {
      * selects the Roland Sound Canvas for music (byte 1 = 0xa8, decoded from
      * SETUP.EXE 2026-12-05), and DOSBox on Android has no MIDI synth, so the
      * music is silent while the digitized speech still plays — Jesse's exact
-     * report. The shipped copy carries the AdLib-music config instead
-     * (music AdLib, sound effects Sound Blaster, digitized samples Sound
-     * Blaster, extended memory yes — the bytes SETUP.EXE itself writes for
-     * those choices, proven to play music + speech in the DOSBox audio test).
+     * report. The shipped copy carries the Sound Blaster config instead
+     * (music Sound Blaster, sound effects Sound Blaster, digitized samples
+     * Sound Blaster, extended memory yes — the bytes SETUP.EXE itself
+     * writes for those choices, proven 2026-12-05 by driving SETUP.EXE in
+     * DOSBox). Note the bytes are identical to the 1.0.0.4 "AdLib" config:
+     * Dune II encodes AdLib and Sound Blaster music identically (both are
+     * the OPL FM driver — byte 1 = 0xa2 either way), so the 1.0.0.4 default
+     * already WAS the Sound Blaster config; what 1.0.0.5 adds is making it
+     * reach an existing folder (see [applySoundBlasterConfig]).
      * His original config (`b6 a8 a3 a3 a1 a6 a4 a5 00 bd`) is preserved in
      * the repo history and in the workspace; a player-supplied `DUNE.CFG`
      * from a folder import still wins over this one.
      */
     const val DEFAULTS_ASSET = "dune2_defaults.zip"
+
+    /**
+     * The 10 bytes SETUP.EXE itself writes for music Sound Blaster /
+     * sound effects Sound Blaster / digitized samples Sound Blaster /
+     * extended memory yes / mouse yes — proven 2026-12-05 by driving
+     * SETUP.EXE in DOSBox and reading the `DUNE.CFG` it saved
+     * (`b6 a2 a3 a0 a1 a6 a4 a5 00 b4`, md5 `d6d987fa…`). Byte 1 is the
+     * music device: 0xa2 is the OPL driver, which AdLib and Sound Blaster
+     * share (that is why the 1.0.0.4 AdLib default and this config are
+     * byte-identical); 0xa8 is the Sound Canvas, 0xa9 the MT-32, 0xa3 no
+     * music. Byte 2 is the sound-effects device (0xa3 = Sound Blaster,
+     * 0xa0 = none) and byte 3 the digitized-samples device (0xa0 = Sound
+     * Blaster, 0xa1 = none); byte 9 is a checksum over the rest.
+     */
+    val SOUND_BLASTER_CFG_BYTES = byteArrayOf(
+        0xb6.toByte(), 0xa2.toByte(), 0xa3.toByte(), 0xa0.toByte(),
+        0xa1.toByte(), 0xa6.toByte(), 0xa4.toByte(), 0xa5.toByte(),
+        0x00.toByte(), 0xb4.toByte(),
+    )
+
+    /** md5 of [SOUND_BLASTER_CFG_BYTES] (see [md5Hex]). */
+    const val SOUND_BLASTER_CFG_MD5 = "d6d987fa8c691b6509d6deb36242ca18"
+
+    /**
+     * md5 of Jesse's own original `DUNE.CFG` (music Sound Canvas,
+     * `b6 a8 a3 a3 a1 a6 a4 a5 00 bd`): the config his folder has carried
+     * since the 1.0.0.2 import, because the pre-seed only ever ran on a
+     * fresh folder.
+     */
+    const val JESSE_SOUND_CANVAS_CFG_MD5 = "12356c1178fc986a92a04a81fe07a932"
+
+    /**
+     * The configs the app itself shipped, by md5: Jesse's original Sound
+     * Canvas config is the only one that is not already the Sound Blaster
+     * config (the 1.0.0.4 default IS the Sound Blaster bytes, so it is
+     * covered by [CfgOutcome.ALREADY], not by this set).
+     */
+    val KNOWN_SHIPPED_CFG_MD5S = setOf(JESSE_SOUND_CANVAS_CFG_MD5)
+
+    /** What [applySoundBlasterConfig] did to the folder's `DUNE.CFG`. */
+    enum class CfgOutcome {
+        /** A shipped default was replaced with the Sound Blaster config. */
+        APPLIED,
+        /** The folder already has the Sound Blaster config. */
+        ALREADY,
+        /** The player chose this config himself — left alone. */
+        CUSTOM,
+        /** The folder has no `DUNE.CFG` (see [ensureDefaultCfg]). */
+        MISSING,
+        /** The file could not be read or written. */
+        FAILED,
+    }
+
+    /** @return the lower-case hex md5 of [bytes]. */
+    fun md5Hex(bytes: ByteArray): String {
+        val digest = java.security.MessageDigest.getInstance("MD5")
+        val hash = digest.digest(bytes)
+        val out = StringBuilder(hash.size * 2)
+        for (b in hash) out.append(String.format(Locale.US, "%02x", b))
+        return out.toString()
+    }
+
+    /**
+     * Brings an EXISTING bundle folder's `DUNE.CFG` up to the Sound Blaster
+     * config (1.0.0.5).
+     *
+     * The 1.0.0.4 default only ever landed on a fresh folder: the pre-seed
+     * runs when the game folder is absent, and [ensureDefaultCfg] only
+     * writes when the file is absent. Jesse's folder already existed (from
+     * the 1.0.0.2 import), so his Sound Canvas config survived every
+     * upgrade and the music stayed silent — and he explicitly asked for
+     * Sound Blaster. This replaces the config when it is one of the known
+     * shipped defaults ([KNOWN_SHIPPED_CFG_MD5S]); a config the player
+     * chose himself (for example by running SETUP.EXE and picking
+     * something else) is left alone, and a folder-pick import still
+     * overrides it afterwards. A missing config is reported, not written
+     * — [ensureDefaultCfg] owns that case.
+     *
+     * No `android.util.Log` call here: this runs on the JVM unit tests,
+     * where the Log stub throws (see [installDefaults]).
+     *
+     * @return what happened to the folder's `DUNE.CFG`.
+     */
+    fun applySoundBlasterConfig(folder: File): CfgOutcome {
+        val target = File(folder, "DUNE.CFG")
+        if (!target.exists()) return CfgOutcome.MISSING
+        return try {
+            val md5 = md5Hex(target.readBytes())
+            when {
+                md5 == SOUND_BLASTER_CFG_MD5 -> CfgOutcome.ALREADY
+                md5 in KNOWN_SHIPPED_CFG_MD5S -> {
+                    target.writeBytes(SOUND_BLASTER_CFG_BYTES)
+                    CfgOutcome.APPLIED
+                }
+                else -> CfgOutcome.CUSTOM
+            }
+        } catch (e: Exception) {
+            CfgOutcome.FAILED
+        }
+    }
 
     /** What one defaults-deploy run installed / skipped. */
     class DefaultsOutcome(
@@ -295,15 +400,16 @@ object DuneImport {
      *
      * `DUNE2.EXE` refuses to run without `DUNE.CFG` ("The setup program must
      * be run first."), and a player whose folder never had one run would be
-     * stuck: the default is the AdLib-music config (music AdLib, sound
-     * effects Sound Blaster, digitized samples Sound Blaster, extended
-     * memory yes — the bytes SETUP.EXE itself writes for those choices),
-     * so the game boots with music and speech on DOSBox. Jesse's own
-     * config selects the Roland Sound Canvas for music, which DOSBox on
-     * Android cannot play (no MIDI synth) — that is why his 1.0.0.3 build
-     * had speech but no music. A player-supplied `DUNE.CFG` always wins:
-     * this only writes when the file is absent, and a later import
-     * overwrites it with the player's own copy.
+     * stuck: the default is the Sound Blaster config (music Sound Blaster,
+     * sound effects Sound Blaster, digitized samples Sound Blaster, extended
+     * memory yes — the bytes SETUP.EXE itself writes for those choices, see
+     * [SOUND_BLASTER_CFG_BYTES]), so the game boots with music and speech on
+     * DOSBox. Jesse's own config selects the Roland Sound Canvas for music,
+     * which DOSBox on Android cannot play (no MIDI synth) — that is why his
+     * 1.0.0.3 build had speech but no music; an existing folder's config is
+     * healed by [applySoundBlasterConfig] instead. A player-supplied
+     * `DUNE.CFG` always wins: this only writes when the file is absent, and
+     * a later import overwrites it with the player's own copy.
      *
      * @return true when the default was installed.
      */

@@ -84,6 +84,11 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
     /** The button pad (rows + R-CLICK); hidden as a whole by the toggle. */
     private val pad = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
+        // 1.0.0.5: the pad container itself must never swallow a touch over
+        // the DOS picture — only the buttons inside it are clickable, so a
+        // tap between/around them falls through to the SDL surface below.
+        isClickable = false
+        isFocusable = false
     }
 
     /** Scancodes of the keys currently held down, so they can be released. */
@@ -99,6 +104,13 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
     var onToggle: ((Boolean) -> Unit)? = null
 
     init {
+        // 1.0.0.5: the overlay root itself must never swallow a touch over
+        // the DOS picture — only the buttons inside it are clickable, so a
+        // tap on the empty part falls through to the SDL surface below and
+        // becomes a DOS mouse click (the keyboard relies on the same rule).
+        isClickable = false
+        isFocusable = false
+
         // The toggle sits top-right and is always reachable while the Dune
         // game is running; the pad itself is anchored to the bottom.
         val toggle = Button(context).apply {
@@ -123,7 +135,11 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
             gravity = Gravity.END
         }
         val rclick = makeKeyButton("R-CLICK") { pressed ->
-            if (!DosboxNative.nativePushMouseButton(DosboxNative.SDL_BUTTON_RIGHT, pressed)) {
+            // 1.0.0.5: on-screen log, so a dead R-CLICK shows up as
+            // "PAD RCLICK down ok=false" instead of silently doing nothing.
+            val ok = DosboxNative.nativePushMouseButton(DosboxNative.SDL_BUTTON_RIGHT, pressed)
+            DuneInputLog.log(DuneInputLog.formatRclick(pressed, ok))
+            if (!ok) {
                 Log.w(TAG, "could not push right mouse button")
             }
         }
@@ -143,7 +159,7 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
             }
             for (order in row) {
                 val button = makeKeyButton(order.label) { pressed ->
-                    push(order.key, pressed)
+                    push(order.label, order.key, pressed)
                 }
                 val params = LinearLayout.LayoutParams(
                     0, dp(ROW_HEIGHT_DP), 1f
@@ -231,13 +247,18 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
     }
 
     /** Pushes a key press or release into DOSBox (mirrors VirtualKeyboardView). */
-    private fun push(keyName: String, pressed: Boolean) {
+    private fun push(label: String, keyName: String, pressed: Boolean) {
         val scancode = scancodeOf(keyName)
         if (scancode == 0) {
             Log.w(TAG, "ignoring unknown key $keyName")
+            DuneInputLog.log("PAD $label $keyName ? scancode=0")
             return
         }
-        if (!DosboxNative.nativePushKey(scancode, pressed)) {
+        // 1.0.0.5: on-screen log, so a dead pad button shows up as
+        // "PAD HUNT h down ok=false" instead of silently doing nothing.
+        val ok = DosboxNative.nativePushKey(scancode, pressed)
+        DuneInputLog.log(DuneInputLog.formatPad(label, keyName, pressed, ok))
+        if (!ok) {
             Log.w(TAG, "could not push " + keyName + (if (pressed) " down" else " up"))
             return
         }
