@@ -183,6 +183,13 @@ class WhereqDosboxActivity : SDLActivity() {
         } else if (pendingState != 0) {
             prefs.edit().remove(KEY_PENDING_STATE).commit()
         }
+        // "Exit to prompt" asked for a clean prompt on the next boot: read the
+        // one-shot flag and clear it, so the boot after that opens on the
+        // launcher again.
+        val showPromptOnBoot = prefs.getBoolean(KEY_SHOW_PROMPT_ON_BOOT, false)
+        if (showPromptOnBoot) {
+            prefs.edit().remove(KEY_SHOW_PROMPT_ON_BOOT).commit()
+        }
         // This is the game actually running this boot (null = a clean prompt);
         // "Save state" is offered only for it, so a slot is never overwritten
         // with an unrelated machine.
@@ -232,6 +239,17 @@ class WhereqDosboxActivity : SDLActivity() {
         // simply waits for the emulator to come up.
         if (pendingLaunch != null && pendingState > 0) {
             restoreAfterBoot(pendingLaunch, pendingState)
+        }
+
+        // Dune 2 Sandworm fork: the app opens on the game launcher, not on
+        // the DOS prompt. Upstream only opens the launcher from the
+        // keyboard's File key (or a .zip VIEW intent), so a cold start
+        // landed on a bare C:\> prompt with no Play button and no way in —
+        // the launcher was never shown. A pending launch (Play / Resume)
+        // still boots straight into the game, and "Exit to prompt" still
+        // lands on the prompt.
+        if (shouldShowLauncherOnStart(pendingLaunch, showPromptOnBoot)) {
+            showLauncher()
         }
 
         Log.i(TAG, "prepared environment, config dir = " + DosboxNative.nativeConfigDir())
@@ -1528,6 +1546,9 @@ class WhereqDosboxActivity : SDLActivity() {
      */
     private fun exitToPrompt() {
         Log.i(TAG, "exiting to a clean prompt via relaunch")
+        // One-shot: the next boot lands on the prompt, not the launcher.
+        getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE)
+            .edit().putBoolean(KEY_SHOW_PROMPT_ON_BOOT, true).commit()
         relaunch(null)
     }
 
@@ -1886,6 +1907,9 @@ class WhereqDosboxActivity : SDLActivity() {
 
         /** The save-state slot to restore on the next boot (1-based), or 0. */
         private const val KEY_PENDING_STATE = "pending_state"
+
+        /** One-shot: the next boot lands on a clean DOS prompt (exitToPrompt). */
+        private const val KEY_SHOW_PROMPT_ON_BOOT = "show_prompt_on_boot"
 
         /** The last game Played — offered as "Resume" after a cold start. */
         private const val KEY_LAST_GAME = "last_game"
