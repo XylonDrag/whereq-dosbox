@@ -71,6 +71,14 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
         /** Semi-transparent dark, so the game shows through (as the overlay does). */
         private val BUTTON_BG = 0x8C10202E.toInt()
         private val TOGGLE_BG = 0xB310202E.toInt()
+
+        /**
+         * Bottom clearance for the pad in the keyboard's bar layout: the
+         * bar is ~42dp tall (30dp keys + padding — see
+         * `VirtualKeyboardView.DP_TOOL_KEY_HEIGHT`), plus a gap, so the pad
+         * never covers Esc / Enter / Space / the arrows.
+         */
+        const val BAR_CLEARANCE_DP = 48
     }
 
     /** The button pad (rows + R-CLICK); hidden as a whole by the toggle. */
@@ -83,6 +91,9 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
 
     /** Cached scancodes, like [VirtualKeyboardView]. */
     private val scancodes = HashMap<String, Int>()
+
+    /** The pad's layout params, so its bottom margin can be moved later. */
+    private var padParams: LayoutParams? = null
 
     /** Called when the player toggles the pad, with the new visibility. */
     var onToggle: ((Boolean) -> Unit)? = null
@@ -155,6 +166,29 @@ class DuneRtsOverlay(context: Context) : FrameLayout(context) {
             LayoutParams.MATCH_PARENT, LayoutParams.WRAP_CONTENT
         ).apply { gravity = Gravity.BOTTOM }
         addView(pad, padParams)
+        this.padParams = padParams
+    }
+
+    /**
+     * Lifts the pad above the keyboard's bottom control bar.
+     *
+     * In the bar layout (portrait / narrow) the keyboard's control strip —
+     * Esc, Tab, Enter, Space, the arrows, RMB — sits at the very bottom of
+     * the screen, exactly where the pad anchors itself. The pad is added
+     * after the keyboard, so its order buttons land on top of those keys
+     * and the keys underneath never receive a touch: a tap on "Esc" hits
+     * the pad's bottom row instead, and at the intro that order key does
+     * nothing — which is why the intro could not be dismissed in portrait
+     * in 1.0.0.3. The pad must clear the bar: [marginDp] is the bar's
+     * height plus a gap. In the pads/columns layouts the keys live on the
+     * sides and the margin stays 0.
+     */
+    fun setPadBottomMargin(marginDp: Int) {
+        val params = padParams ?: return
+        val marginPx = dp(marginDp)
+        if (params.bottomMargin == marginPx) return
+        params.bottomMargin = marginPx
+        pad.layoutParams = params
     }
 
     /** Shows or hides the button pad (the toggle stays). */

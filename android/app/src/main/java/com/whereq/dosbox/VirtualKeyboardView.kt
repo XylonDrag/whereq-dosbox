@@ -155,6 +155,19 @@ class VirtualKeyboardView(context: Context) : FrameLayout(context) {
     /** `MODE_*` of the layout that is currently built, or -1 for none yet. */
     private var mode = -1
 
+    /** True when the bottom control bar is the layout (portrait / narrow). */
+    val isBarLayout: Boolean
+        get() = mode == MODE_BAR
+
+    /**
+     * Called when the layout mode is (re)built, with true when the bottom
+     * control bar is the layout. The RTS pad uses it: in the bar layout the
+     * pad must sit above the bar instead of covering it (see
+     * [DuneRtsOverlay.setPadBottomMargin]) — in the pads/columns layouts
+     * the keys live on the sides and the pad can sit at the screen bottom.
+     */
+    var onLayoutModeChanged: ((isBarLayout: Boolean) -> Unit)? = null
+
     /** Width of one letterbox bar the current layout was built for. */
     private var builtBarWidth = -1
 
@@ -254,6 +267,7 @@ class VirtualKeyboardView(context: Context) : FrameLayout(context) {
             updateShiftLabels()
             updateLetterLabels()
         }
+        onLayoutModeChanged?.invoke(newMode == MODE_BAR)
     }
 
     /* --------------------------------------------------------------- pads */

@@ -298,6 +298,17 @@ class WhereqDosboxActivity : SDLActivity() {
         keyboard.setOnFilesRequestedListener { showLauncher() }
         // The Konami code (↑↑↓↓←→←→BA) on the keyboard flips into Game Mode.
         keyboard.setOnGameModeRequestedListener { showGameMode() }
+        // In the bar layout the keyboard's control strip is at the screen
+        // bottom, where the RTS pad anchors itself — lift the pad above
+        // the bar so Esc / Enter / Space / the arrows stay tappable.
+        // (1.0.0.4: in 1.0.0.3 the pad covered the bar in portrait and the
+        // intro could not be dismissed — a tap on "Esc" hit the pad's
+        // bottom row instead.)
+        keyboard.onLayoutModeChanged = { isBar ->
+            rtsOverlay?.setPadBottomMargin(
+                if (isBar) DuneRtsOverlay.BAR_CLEARANCE_DP else 0
+            )
+        }
 
         // Full-screen overlay: the keyboard positions its keys beside the DOS
         // picture itself and leaves the picture free (a tap there falls
@@ -343,6 +354,11 @@ class WhereqDosboxActivity : SDLActivity() {
         )
         addContentView(overlay, lp)
         this.rtsOverlay = overlay
+        // The keyboard may already know its layout (or the listener above
+        // fires when it lays out): keep the pad clear of the bottom bar.
+        overlay.setPadBottomMargin(
+            if (keyboard?.isBarLayout == true) DuneRtsOverlay.BAR_CLEARANCE_DP else 0
+        )
     }
 
     /* --------------------------------------------------------- Game Mode */
@@ -1396,12 +1412,32 @@ class WhereqDosboxActivity : SDLActivity() {
                     try {
                         assets.open(DuneImport.BUNDLE_ASSET).use { input ->
                             val bundle = library.install(input, DuneImport.DUNE_DISPLAY_NAME)
+                            val folder = DuneImport.bundleFolder(library, bundle)
+                            // First launch: Jesse's own Dune II files land as
+                            // the base layer, so the game is complete without
+                            // a folder pick — the mod bundle above wins on
+                            // every collision (DUNE2.EXE, PROFILE.INI,
+                            // SCENA001.INI, INSTRUCTIONS.txt), and the saves
+                            // land only here, on the fresh folder, never
+                            // over a newer on-device save. This runs once:
+                            // the bundle already exists on every later boot.
+                            try {
+                                val outcome = DuneImport.installDefaults(
+                                    context, folder
+                                )
+                                Log.i(
+                                    TAG,
+                                    "installed Dune defaults: " +
+                                        outcome.installed.size + " files, " +
+                                        outcome.skipped.size + " skipped (mod wins)"
+                                )
+                            } catch (e: Exception) {
+                                Log.w(TAG, "could not install the Dune defaults", e)
+                            }
                             // Fresh install: the default DUNE.CFG lands with
                             // the bundle, so the game is bootable even when
                             // the player's folder never had one.
-                            DuneImport.ensureDefaultCfg(
-                                context, DuneImport.bundleFolder(library, bundle)
-                            )
+                            DuneImport.ensureDefaultCfg(context, folder)
                         }
                         Log.i(TAG, "pre-seeded the Dune 2 Sandworm bundle")
                     } catch (e: Exception) {

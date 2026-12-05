@@ -83,6 +83,152 @@ object DuneImport {
     /** The shipped fallback `DUNE.CFG`, used when the player's folder has none. */
     const val DEFAULT_CFG_ASSET = "dune2_default.cfg"
 
+    /**
+     * Jesse's own Dune II files, shipped in the APK as the base layer of the
+     * pre-seeded bundle (1.0.0.4). His install, flattened to the game-folder
+     * root, with the `m/` subdir kept: all ten PAKs + `SOUND.PAK` +
+     * `SCENARIO.PAK` + `SETUP.EXE` + his saves and `OPTIONS.CFG`.
+     *
+     * The `DUNE.CFG` inside is NOT his original byte-for-byte: his config
+     * selects the Roland Sound Canvas for music (byte 1 = 0xa8, decoded from
+     * SETUP.EXE 2026-12-05), and DOSBox on Android has no MIDI synth, so the
+     * music is silent while the digitized speech still plays — Jesse's exact
+     * report. The shipped copy carries the AdLib-music config instead
+     * (music AdLib, sound effects Sound Blaster, digitized samples Sound
+     * Blaster, extended memory yes — the bytes SETUP.EXE itself writes for
+     * those choices, proven to play music + speech in the DOSBox audio test).
+     * His original config (`b6 a8 a3 a3 a1 a6 a4 a5 00 bd`) is preserved in
+     * the repo history and in the workspace; a player-supplied `DUNE.CFG`
+     * from a folder import still wins over this one.
+     */
+    const val DEFAULTS_ASSET = "dune2_defaults.zip"
+
+    /** What one defaults-deploy run installed / skipped. */
+    class DefaultsOutcome(
+        /** Files copied from the defaults zip (names as in the zip). */
+        @JvmField val installed: List<String>,
+        /** Files skipped because the folder already has them — the mod's
+         * copy wins on collision (compared case-insensitively: DOSBox's
+         * drive is case-insensitive, so the mod's `PROFILE.INI` beats the
+         * defaults' `profile.ini`). */
+        @JvmField val skipped: List<String>,
+    )
+
+    /**
+     * Installs Jesse's own Dune II files from [defaultsZip] into [folder].
+     *
+     * The mod bundle's files win on every collision: a file is only copied
+     * when the folder does not already have it (case-insensitive, so
+     * `profile.ini` never lands next to the mod's `PROFILE.INI`, and the
+     * mod's `DUNE2.EXE` / `SCENA001.INI` / `INSTRUCTIONS.txt` are never
+     * overwritten). Files already in the folder are reported as skipped,
+     * not copied — so a re-deploy can never clobber a newer on-device save:
+     * the saves (`_SAVE000–005.DAT`, `SAVEFAME.DAT`) land only on a fresh
+     * folder, which is the only time the pre-seed runs.
+     *
+     * Entries are written verbatim (no DOS 8.3 renaming): Jesse's files are
+     * already in their final DOS names, and the game opens them by those
+     * names. Unsafe entries (absolute paths, `..`) are skipped.
+     *
+     * @return what was installed and what was skipped.
+     */
+    @Throws(IOException::class)
+    fun installDefaults(defaultsZip: InputStream, folder: File): DefaultsOutcome {
+        if (!folder.exists() && !folder.mkdirs()) {
+            throw IOException("could not create " + folder.absolutePath)
+        }
+        // What the folder already has, as upper-case relative paths.
+        val existing = HashSet<String>()
+        folder.walkTopDown().forEach { file ->
+            if (file.isFile) {
+                existing.add(file.relativeTo(folder).path.uppercase(Locale.US))
+            }
+        }
+        val installed = ArrayList<String>()
+        val skipped = ArrayList<String>()
+        var unpacked = 0L
+        java.util.zip.ZipInputStream(defaultsZip).use { input ->
+            var entry = input.nextEntry
+            while (entry != null) {
+                val name = entry.name
+                if (!entry.isDirectory) {
+                    val upper = name.uppercase(Locale.US)
+                    if (upper in existing) {
+                        skipped.add(name)
+                    } else {
+                        val out = resolveSafely(folder, name)
+                        if (out == null) {
+                            // No Log call here: android.util.Log is not
+                            // mocked on the JVM unit tests, and the skip is
+                            // already recorded in the returned list.
+                            skipped.add(name)
+                        } else {
+                            val parent = out.parentFile
+                            if (parent != null && !parent.exists() && !parent.mkdirs()) {
+                                throw IOException("could not create " + parent.absolutePath)
+                            }
+                            unpacked += copyStream(input, out)
+                            if (unpacked > MAX_DEFAULTS_BYTES) {
+                                throw IOException("the defaults archive unpacks to too much")
+                            }
+                            installed.add(name)
+                            existing.add(upper)
+                        }
+                    }
+                }
+                input.closeEntry()
+                entry = input.nextEntry
+            }
+        }
+        return DefaultsOutcome(installed, skipped)
+    }
+
+    /** Opens the shipped defaults zip and installs it into [folder]. */
+    fun installDefaults(context: Context, folder: File): DefaultsOutcome =
+        context.assets.open(DEFAULTS_ASSET).use { input ->
+            installDefaults(input, folder)
+        }
+
+    /** Refuse a defaults archive that unpacks to more than this (zip bomb). */
+    private const val MAX_DEFAULTS_BYTES = 64L * 1024 * 1024
+
+    /**
+     * Maps an archive entry to a file inside the target folder, refusing
+     * anything that would escape it. Mirrors `GameLibrary.resolveSafely`.
+     */
+    private fun resolveSafely(target: File, name: String): File? {
+        val cleaned = name.replace('\\', '/')
+        if (cleaned.startsWith("/") || cleaned.contains(":")) return null
+        val parts = cleaned.split("/")
+        val safe = StringBuilder()
+        for (part in parts) {
+            if (part.isEmpty() || part == ".") continue
+            if (part == "..") return null
+            if (safe.isNotEmpty()) safe.append('/')
+            safe.append(part)
+        }
+        val out = File(target, safe.toString())
+        val root = target.absolutePath
+        if (!out.absolutePath.startsWith(root + File.separator)) return null
+        return out
+    }
+
+    /** Copies one zip entry to [file]; @return the bytes written. */
+    @Throws(IOException::class)
+    private fun copyStream(input: InputStream, file: File): Long {
+        var total = 0L
+        FileOutputStream(file).use { out ->
+            val buffer = ByteArray(16384)
+            var n: Int
+            while (input.read(buffer).also { n = it } > 0) {
+                total += n
+                out.write(buffer, 0, n)
+            }
+        }
+        return total
+    }
+
+
     /** The mod's own files — an import never overwrites these. */
     val MOD_FILES = listOf("DUNE2.EXE", "PROFILE.INI", "SCENA001.INI")
 
@@ -149,11 +295,15 @@ object DuneImport {
      *
      * `DUNE2.EXE` refuses to run without `DUNE.CFG` ("The setup program must
      * be run first."), and a player whose folder never had one run would be
-     * stuck: the default is Jesse's own proven config (10 bytes, SoundBlaster
-     * setup, byte-identical to the one in the verified desktop runs), so the
-     * game boots with sound. A player-supplied `DUNE.CFG` always wins: this
-     * only writes when the file is absent, and a later import overwrites it
-     * with the player's own copy.
+     * stuck: the default is the AdLib-music config (music AdLib, sound
+     * effects Sound Blaster, digitized samples Sound Blaster, extended
+     * memory yes — the bytes SETUP.EXE itself writes for those choices),
+     * so the game boots with music and speech on DOSBox. Jesse's own
+     * config selects the Roland Sound Canvas for music, which DOSBox on
+     * Android cannot play (no MIDI synth) — that is why his 1.0.0.3 build
+     * had speech but no music. A player-supplied `DUNE.CFG` always wins:
+     * this only writes when the file is absent, and a later import
+     * overwrites it with the player's own copy.
      *
      * @return true when the default was installed.
      */
