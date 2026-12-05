@@ -95,7 +95,13 @@ android {
     // with r30, so the module is told which NDK the tree is on.
     ndkVersion = '30.0.16248370'
     defaultConfig {
-        applicationId = 'com.whereq.dosbox'
+        // Dune 2 Sandworm fork: the applicationId is the fork's own package,
+        // so it installs as a separate app that cannot update over upstream.
+        // The Kotlin source package (and the AGP namespace below) stay
+        // com.whereq.dosbox: the JNI symbol names
+        // (Java_com_whereq_dosbox_DosboxNative_*) follow the Kotlin package,
+        // so renaming it would need the native side re-registered.
+        applicationId = 'com.jesse.dune2sandworm'
         minSdk = 23
         targetSdk = 37
         versionCode = appVersionCode

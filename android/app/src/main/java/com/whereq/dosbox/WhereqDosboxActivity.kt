@@ -109,6 +109,12 @@ class WhereqDosboxActivity : SDLActivity() {
      */
     private var currentGameFolder: String? = null
 
+    /** The Dune II game the player is importing files for (cleared on result). */
+    private var pendingDuneBundle: GameBundle? = null
+
+    /** The Dune II RTS pad; only visible while the Dune bundle is running. */
+    private var rtsOverlay: DuneRtsOverlay? = null
+
     /**
      * Scope for the background install/import work. Tied to the activity and
      * cancelled in [onDestroy], so a running unpack can never post to a
@@ -195,6 +201,10 @@ class WhereqDosboxActivity : SDLActivity() {
         // each other. The names are made unique once, here.
         library.makeNamesUnique()
 
+        // Dune 2 Sandworm fork: the mod bundle ships in the APK and is
+        // installed on first run, so the launcher opens with one entry.
+        preseedDuneBundle()
+
         // When a game is auto-starting, keep this process alive while the player
         // switches to another app, so SDL's paused emulator survives and resumes
         // the exact state on return (DOSBox has no save-state). A clean prompt
@@ -280,6 +290,41 @@ class WhereqDosboxActivity : SDLActivity() {
         )
         addContentView(keyboard, lp)
         this.keyboard = keyboard
+
+        installDuneRtsOverlay()
+    }
+
+    /**
+     * Puts the Dune II RTS pad on top of the DOSBox surface.
+     *
+     * It is only shown while the game running this boot is the Dune bundle;
+     * otherwise the view is GONE and touches pass through to the emulator
+     * untouched. The pad itself can be hidden with its RTS toggle; that
+     * choice is remembered per game folder, like the Game Mode profile.
+     */
+    private fun installDuneRtsOverlay() {
+        val overlay = DuneRtsOverlay(this)
+        val folder = currentGameFolder
+        val isDuneGame = folder != null &&
+            library.list().firstOrNull { it.folder == folder }?.displayName ==
+                DuneImport.DUNE_DISPLAY_NAME
+        overlay.visibility = if (isDuneGame) View.VISIBLE else View.GONE
+        if (isDuneGame && folder != null) {
+            val visible = getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE)
+                .getBoolean(KEY_DUNE_RTS_PREFIX + folder, true)
+            overlay.setPadVisible(visible)
+            overlay.onToggle = { shown ->
+                getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE).edit()
+                    .putBoolean(KEY_DUNE_RTS_PREFIX + folder, shown)
+                    .apply()
+            }
+        }
+        val lp = FrameLayout.LayoutParams(
+            FrameLayout.LayoutParams.MATCH_PARENT,
+            FrameLayout.LayoutParams.MATCH_PARENT
+        )
+        addContentView(overlay, lp)
+        this.rtsOverlay = overlay
     }
 
     /* --------------------------------------------------------- Game Mode */
@@ -473,6 +518,7 @@ class WhereqDosboxActivity : SDLActivity() {
         refreshResumeButton()
         launcher.setCurrentGame(currentGameFolder)
         launcher.setStatus("")
+        updateDuneLauncherStatus()
         launcher.visibility = View.VISIBLE
     }
 
@@ -1178,6 +1224,24 @@ class WhereqDosboxActivity : SDLActivity() {
             importFolder(data.data!!)
             return
         }
+        if (requestCode == REQUEST_PICK_DUNE_FOLDER) {
+            val bundle = pendingDuneBundle
+            pendingDuneBundle = null
+            if (resultCode != RESULT_OK || data?.data == null || bundle == null) {
+                return
+            }
+            importDuneFolder(data.data!!, bundle)
+            return
+        }
+        if (requestCode == REQUEST_PICK_DUNE_FILES) {
+            val bundle = pendingDuneBundle
+            pendingDuneBundle = null
+            if (resultCode != RESULT_OK || data == null || bundle == null) {
+                return
+            }
+            importDuneFiles(data, bundle)
+            return
+        }
         if (requestCode != REQUEST_PICK_ZIP) {
             return
         }
@@ -1278,8 +1342,159 @@ class WhereqDosboxActivity : SDLActivity() {
      * it (so a crash lands back at the prompt rather than looping).
      */
     private fun play(bundle: GameBundle) {
+        // Dune 2 Sandworm fork: the game cannot boot without the player's
+        // own Dune II data files, so Play opens the import instead of
+        // booting with a partial set (Dune II fails obscurely on a missing
+        // PAK). Once the set is complete, Play boots as usual.
+        if (bundle.displayName == DuneImport.DUNE_DISPLAY_NAME) {
+            val folder = DuneImport.bundleFolder(library, bundle)
+            val result = DuneImport.check(folder)
+            if (!result.isComplete) {
+                showDuneImport(bundle, result)
+                return
+            }
+        }
         Log.i(TAG, "launching " + bundle.displayName + " (" + bundle.folder + ") via relaunch")
         relaunch(bundle.folder)
+    }
+
+    /**
+     * Installs the pre-seeded Dune 2 Sandworm mod bundle on first run.
+     *
+     * The bundle ships in the APK (assets/dune2_mod.zip) and is installed
+     * through [GameLibrary.install] like any other bundle, so the launcher
+     * opens with one entry, "Dune 2 Sandworm". The player's own Dune II
+     * data files are imported later, on first Play (see [DuneImport]).
+     */
+    private fun preseedDuneBundle() {
+        if (DuneImport.findDuneBundle(library) != null) return
+        workScope.launch {
+            installMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    try {
+                        assets.open(DuneImport.BUNDLE_ASSET).use { input ->
+                            library.install(input, DuneImport.DUNE_DISPLAY_NAME)
+                        }
+                        Log.i(TAG, "pre-seeded the Dune 2 Sandworm bundle")
+                    } catch (e: Exception) {
+                        Log.e(TAG, "could not pre-seed the Dune bundle", e)
+                    }
+                }
+                // If the launcher is already showing, refresh it so the
+                // entry appears.
+                launcher?.showFiles(library.list())
+                updateDuneLauncherStatus()
+            }
+        }
+    }
+
+    /**
+     * Shows the Dune II import checklist and offers the pickers.
+     */
+    private fun showDuneImport(bundle: GameBundle, result: DuneImport.CheckResult) {
+        DuneImport.showChecklist(
+            this,
+            result,
+            onPickAgain = { pickDuneFolder(bundle) },
+            onPickFiles = { pickDuneFiles(bundle) },
+            onDone = { play(bundle) },
+        )
+    }
+
+    /** Opens the folder picker for the player's Dune II folder. */
+    private fun pickDuneFolder(bundle: GameBundle) {
+        pendingDuneBundle = bundle
+        DuneImport.pickFolder(this, REQUEST_PICK_DUNE_FOLDER)
+    }
+
+    /** Opens the files picker for scattered Dune II data files. */
+    private fun pickDuneFiles(bundle: GameBundle) {
+        pendingDuneBundle = bundle
+        DuneImport.pickFiles(this, REQUEST_PICK_DUNE_FILES)
+    }
+
+    /** Copies a picked Dune II folder's data files into the bundle folder. */
+    private fun importDuneFolder(treeUri: Uri, bundle: GameBundle) {
+        launcher?.setStatus("Looking for Dune II files…")
+        workScope.launch {
+            val folder = DuneImport.bundleFolder(library, bundle)
+            val outcome = installMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    val found = DuneImport.collectFromFolder(contentResolver, treeUri)
+                    DuneImport.importFiles(contentResolver, found, folder)
+                }
+            }
+            finishDuneImport(bundle, outcome)
+        }
+    }
+
+    /** Copies picked Dune II data files into the bundle folder. */
+    private fun importDuneFiles(data: Intent, bundle: GameBundle) {
+        val uris = ArrayList<Uri>()
+        data.data?.let { uris.add(it) }
+        data.clipData?.let { clip ->
+            for (i in 0 until clip.itemCount) uris.add(clip.getItemAt(i).uri)
+        }
+        if (uris.isEmpty()) return
+        launcher?.setStatus("Importing Dune II files…")
+        workScope.launch {
+            val folder = DuneImport.bundleFolder(library, bundle)
+            val outcome = installMutex.withLock {
+                withContext(Dispatchers.IO) {
+                    val found = LinkedHashMap<String, Uri>()
+                    for (uri in uris) {
+                        val name = DuneImport.wantedName(displayNameOf(uri)) ?: continue
+                        found.putIfAbsent(name, uri)
+                    }
+                    DuneImport.importFiles(contentResolver, found, folder)
+                }
+            }
+            finishDuneImport(bundle, outcome)
+        }
+    }
+
+    /**
+     * Finishes an import run: re-validates the bundle folder, remembers a
+     * complete import, and shows the checklist again (Play when complete,
+     * or the picker again when files are still missing).
+     */
+    private fun finishDuneImport(bundle: GameBundle, outcome: DuneImport.ImportOutcome) {
+        val folder = DuneImport.bundleFolder(library, bundle)
+        val result = DuneImport.check(folder)
+        if (outcome.copied.isEmpty() && outcome.warnings.isEmpty()) {
+            launcher?.setStatus("No Dune II data files found in that pick.")
+            Toast.makeText(
+                this, "No Dune II data files found in that pick.", Toast.LENGTH_LONG
+            ).show()
+            return
+        }
+        if (result.isComplete) {
+            getSharedPreferences(LAUNCH_PREFS, MODE_PRIVATE).edit()
+                .putBoolean(DuneImport.KEY_DUNE_IMPORT_DONE, true)
+                .commit()
+        }
+        launcher?.showFiles(library.list())
+        updateDuneLauncherStatus()
+        if (outcome.warnings.isNotEmpty()) {
+            Toast.makeText(this, outcome.warnings.joinToString("\n"), Toast.LENGTH_LONG).show()
+        }
+        showDuneImport(bundle, result)
+    }
+
+    /**
+     * The launcher status line for the Dune bundle: while its data files are
+     * still missing, the row's Play button opens the import, so the launcher
+     * says so instead of looking like a game that is ready to boot.
+     */
+    private fun updateDuneLauncherStatus() {
+        val launcher = this.launcher ?: return
+        val bundle = DuneImport.findDuneBundle(library) ?: return
+        val result = DuneImport.check(DuneImport.bundleFolder(library, bundle))
+        if (!result.isComplete) {
+            launcher.setStatus(
+                "Dune 2 Sandworm needs your Dune II files — tap Play to import them."
+            )
+        }
     }
 
     /**
@@ -1701,6 +1916,15 @@ class WhereqDosboxActivity : SDLActivity() {
 
         /** The request code of the durable saves-folder picker. */
         private const val REQUEST_PICK_SAVES_FOLDER = 3
+
+        /** The request code of the Dune II folder picker. */
+        private const val REQUEST_PICK_DUNE_FOLDER = 4
+
+        /** The request code of the Dune II files picker. */
+        private const val REQUEST_PICK_DUNE_FILES = 5
+
+        /** Per-game RTS pad memory: the folder is appended to the prefix. */
+        private const val KEY_DUNE_RTS_PREFIX = "dune_rts_"
 
         /**
          * @return the document of the download folder, so the picker can start

@@ -7,7 +7,7 @@ import java.io.File
 /**
  * The privacy policy, and the link the app gives to it.
  *
- * WhereQ-DOSBox is free and open-source software, published from its own
+ * Dune 2 Sandworm is a fork of WhereQ-DOSBox, published from its own
  * repository. That is where its privacy policy lives - in the repository, next
  * to the code and the licences - and not on a separate site, which is what a
  * private product has to do.
@@ -39,11 +39,11 @@ class PrivacyPolicyTest {
         )
         assertTrue(
             "the policy should name the package the policy is about",
-            text.contains("com.whereq.dosbox")
+            text.contains("com.jesse.dune2sandworm")
         )
         assertTrue(
             "the policy should point at the source code of the app",
-            text.contains("https://github.com/whereq/whereq-dosbox")
+            text.contains("https://github.com/XylonDrag/whereq-dosbox")
         )
     }
 
@@ -53,7 +53,7 @@ class PrivacyPolicyTest {
 
         assertTrue(
             "the privacy policy link should point at the repository, but it is \"$url\"",
-            url.startsWith("https://github.com/whereq/whereq-dosbox/")
+            url.startsWith("https://github.com/XylonDrag/whereq-dosbox/")
         )
         assertTrue(
             "the privacy policy link should name the policy file, but it is \"$url\"",

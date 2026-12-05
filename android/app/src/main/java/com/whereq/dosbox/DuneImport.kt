@@ -1,0 +1,349 @@
+package com.whereq.dosbox
+
+import android.app.Activity
+import android.app.AlertDialog
+import android.content.ContentResolver
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.provider.DocumentsContract
+import android.util.Log
+import java.io.File
+import java.io.FileOutputStream
+import java.io.IOException
+import java.io.InputStream
+import java.util.Locale
+
+/**
+ * First-run import of the player's own Dune II 1.07 data files.
+ *
+ * The APK ships only the mod (the patched `DUNE2.EXE`, `PROFILE.INI` and the
+ * fixed `SCENA001.INI`, pre-seeded as the "Dune 2 Sandworm" bundle). The
+ * commercial Dune II data files are never in the repo or the APK — the player
+ * supplies them once from their own copy of the game, and they are copied
+ * into the same bundle folder, so the game sees exe + ini + PAKs together at
+ * `C:\GAMES\<folder>\`.
+ *
+ * The mod files are never overwritten by an import: a user-supplied
+ * `DUNE2.EXE` is skipped (warned about, and backed up as `DUNE2.ORG` for
+ * reference) and a user-supplied `PROFILE.INI` / `SCENA001.INI` is skipped
+ * the same way — the mod's copies win.
+ */
+object DuneImport {
+
+    private const val TAG = "whereq-dosbox"
+
+    /** The display name of the pre-seeded mod bundle. */
+    const val DUNE_DISPLAY_NAME = "Dune 2 Sandworm"
+
+    /** The pre-seeded mod bundle, shipped in assets/. */
+    const val BUNDLE_ASSET = "dune2_mod.zip"
+
+    /** SharedPreferences key: the import has completed at least once. */
+    const val KEY_DUNE_IMPORT_DONE = "dune_import_done"
+
+    /**
+     * The Dune II data files the game needs. From the exe's own string table
+     * / Dune Dynasty `FILELIST.TXT` (feasibility doc §1).
+     */
+    val REQUIRED_FILES = listOf(
+        "DUNE.PAK", "ATRE.PAK", "HARK.PAK", "ORDOS.PAK", "MERC.PAK",
+        "MENTAT.PAK", "ENGLISH.PAK", "FINALE.PAK", "INTRO.PAK",
+        "HOUSE.INI",
+    )
+
+    /**
+     * Optional data files: missing them does not block play. `DUNE.CFG`
+     * (sound/video setup) is created by the game on first run;
+     * `INTROVOC.PAK` is only the intro voices.
+     */
+    val OPTIONAL_FILES = listOf("INTROVOC.PAK", "DUNE.CFG")
+
+    /** The mod's own files — an import never overwrites these. */
+    val MOD_FILES = listOf("DUNE2.EXE", "PROFILE.INI", "SCENA001.INI")
+
+    /** How deep a picked folder is searched (same as [BundleFolder]). */
+    private const val MAX_DEPTH = 3
+
+    /** The hard minimum to even reach the menu. */
+    const val MINIMUM_NOTE =
+        "DUNE.PAK + ENGLISH.PAK + HOUSE.INI are the hard minimum to reach the menu."
+
+    /** What the import found in the bundle folder. */
+    class CheckResult(
+        /** Required files still missing (upper-case names). */
+        @JvmField val missing: List<String>,
+        /** Optional files still missing (upper-case names). */
+        @JvmField val optionalMissing: List<String>,
+        /** Whether at least one REGION*.INI is present. */
+        @JvmField val hasRegion: Boolean,
+        /** Whether at least one SCEN*.INI is present. */
+        @JvmField val hasScenario: Boolean,
+    ) {
+        /** True when the game can boot: everything required is present. */
+        val isComplete: Boolean
+            get() = missing.isEmpty() && hasRegion && hasScenario
+    }
+
+    /** What one import run copied. */
+    class ImportOutcome(
+        /** Data files copied into the bundle folder. */
+        @JvmField val copied: List<String>,
+        /** Warnings (skipped mod files, files that could not be copied). */
+        @JvmField val warnings: List<String>,
+    )
+
+    /** @return the pre-seeded Dune bundle, or null when it is not installed yet. */
+    fun findDuneBundle(library: GameLibrary): GameBundle? =
+        library.list().firstOrNull { it.displayName == DUNE_DISPLAY_NAME }
+
+    /** @return the bundle folder on disk for [bundle]. */
+    fun bundleFolder(library: GameLibrary, bundle: GameBundle): File =
+        File(library.gamesDir(), bundle.folder)
+
+    /**
+     * Checks which data files the bundle folder already has.
+     *
+     * The file names are compared upper-case: DOSBox runs on a case sensitive
+     * file system here, and the installer stores everything upper-case.
+     */
+    fun check(folder: File): CheckResult {
+        val present = folder.listFiles()
+            ?.mapTo(HashSet()) { it.name.uppercase(Locale.US) }
+            ?: HashSet()
+        val missing = REQUIRED_FILES.filter { it !in present }
+        val optionalMissing = OPTIONAL_FILES.filter { it !in present }
+        val hasRegion = present.any { it.startsWith("REGION") && it.endsWith(".INI") }
+        val hasScenario = present.any { it.startsWith("SCEN") && it.endsWith(".INI") }
+        return CheckResult(missing, optionalMissing, hasRegion, hasScenario)
+    }
+
+    /** Human-readable list of what is still missing, for the dialog/toast. */
+    fun missingText(result: CheckResult): String {
+        val parts = ArrayList<String>()
+        parts.addAll(result.missing)
+        if (!result.hasRegion) parts.add("REGION*.INI (at least one)")
+        if (!result.hasScenario) parts.add("SCEN*.INI (at least one)")
+        return parts.joinToString(", ")
+    }
+
+    /**
+     * Asks the user for their Dune II folder.
+     *
+     * `ACTION_OPEN_DOCUMENT_TREE` with persistable read permission, exactly
+     * like [BundleFolder.pickFolder]: the app sees the chosen folder and
+     * nothing else, and no storage permission is needed.
+     */
+    fun pickFolder(activity: Activity, requestCode: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT_TREE)
+        intent.addFlags(
+            Intent.FLAG_GRANT_READ_URI_PERMISSION or
+                Intent.FLAG_GRANT_PERSISTABLE_URI_PERMISSION
+        )
+        try {
+            activity.startActivityForResult(intent, requestCode)
+        } catch (e: Exception) {
+            Log.w(TAG, "no folder picker available", e)
+        }
+    }
+
+    /**
+     * Asks the user for individual Dune II data files, for files that are
+     * scattered instead of sitting in one folder.
+     */
+    fun pickFiles(activity: Activity, requestCode: Int) {
+        val intent = Intent(Intent.ACTION_OPEN_DOCUMENT)
+        intent.type = "*/*"
+        intent.putExtra(Intent.EXTRA_ALLOW_MULTIPLE, true)
+        intent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        try {
+            activity.startActivityForResult(intent, requestCode)
+        } catch (e: Exception) {
+            Log.w(TAG, "no file picker available", e)
+        }
+    }
+
+    /**
+     * Scans a picked folder for the Dune II data files.
+     *
+     * @return upper-case file name to document, for every wanted file found.
+     */
+    fun collectFromFolder(resolver: ContentResolver, treeUri: Uri): Map<String, Uri> {
+        val found = LinkedHashMap<String, Uri>()
+        try {
+            val rootId = DocumentsContract.getTreeDocumentId(treeUri)
+            walk(resolver, treeUri, rootId, MAX_DEPTH, found)
+        } catch (e: Exception) {
+            Log.w(TAG, "could not read the folder", e)
+        }
+        return found
+    }
+
+    /** Reads one folder and its sub-folders (same shape as [BundleFolder]). */
+    private fun walk(
+        resolver: ContentResolver,
+        treeUri: Uri,
+        documentId: String,
+        depth: Int,
+        found: MutableMap<String, Uri>,
+    ) {
+        if (depth < 0) return
+        val children = DocumentsContract.buildChildDocumentsUriUsingTree(treeUri, documentId)
+        val projection = arrayOf(
+            DocumentsContract.Document.COLUMN_DOCUMENT_ID,
+            DocumentsContract.Document.COLUMN_DISPLAY_NAME,
+            DocumentsContract.Document.COLUMN_MIME_TYPE,
+        )
+        try {
+            resolver.query(children, projection, null, null, null)?.use { cursor ->
+                while (cursor.moveToNext()) {
+                    val id = cursor.getString(0)
+                    val name = cursor.getString(1) ?: continue
+                    val mime = cursor.getString(2)
+                    if (DocumentsContract.Document.MIME_TYPE_DIR == mime) {
+                        walk(resolver, treeUri, id, depth - 1, found)
+                        continue
+                    }
+                    val upper = name.uppercase(Locale.US)
+                    if (!isWanted(upper)) continue
+                    val uri = DocumentsContract.buildDocumentUriUsingTree(treeUri, id)
+                    found.putIfAbsent(upper, uri)
+                }
+            }
+        } catch (e: Exception) {
+            Log.w(TAG, "could not read a folder", e)
+        }
+    }
+
+    /** Whether a file name is one of the data files (or a REGION/SCEN ini). */
+    private fun isWanted(upper: String): Boolean {
+        if (upper in REQUIRED_FILES || upper in OPTIONAL_FILES) return true
+        if (upper in MOD_FILES) return true // reported as skipped, not copied
+        if (upper.startsWith("REGION") && upper.endsWith(".INI")) return true
+        if (upper.startsWith("SCEN") && upper.endsWith(".INI")) return true
+        return false
+    }
+
+    /**
+     * Copies the picked files into the bundle folder.
+     *
+     * Copy, don't move — the player's folder stays untouched. File names are
+     * stored upper-case, as the installer does. The mod files are never
+     * overwritten: a user-supplied `DUNE2.EXE` is backed up as `DUNE2.ORG`
+     * for reference, and `PROFILE.INI` / `SCENA001.INI` are skipped with a
+     * warning. The import is idempotent: re-running it re-copies and
+     * re-validates.
+     */
+    @Throws(IOException::class)
+    fun importFiles(
+        resolver: ContentResolver,
+        found: Map<String, Uri>,
+        target: File,
+    ): ImportOutcome {
+        val copied = ArrayList<String>()
+        val warnings = ArrayList<String>()
+        if (!target.exists() && !target.mkdirs()) {
+            throw IOException("could not create " + target.absolutePath)
+        }
+        for ((name, uri) in found) {
+            when (name) {
+                "DUNE2.EXE" -> {
+                    // The mod's patched exe wins; keep the player's exe as a
+                    // reference copy instead of overwriting it.
+                    try {
+                        resolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(File(target, "DUNE2.ORG")).use { out ->
+                                input.copyTo(out)
+                            }
+                        }
+                        warnings.add(
+                            "Your own DUNE2.EXE was ignored — the mod's patched exe is used " +
+                                "(yours is kept as DUNE2.ORG)."
+                        )
+                    } catch (e: Exception) {
+                        warnings.add("Could not back up your DUNE2.EXE: " + e.message)
+                    }
+                }
+                "PROFILE.INI", "SCENA001.INI" -> {
+                    warnings.add("Your own $name was ignored — the mod's copy is used.")
+                }
+                else -> {
+                    if (!isPlainName(name)) {
+                        warnings.add("Skipped unsafe file name: $name")
+                        continue
+                    }
+                    try {
+                        resolver.openInputStream(uri)?.use { input ->
+                            FileOutputStream(File(target, name)).use { out ->
+                                input.copyTo(out)
+                            }
+                        } ?: throw IOException("the file could not be opened")
+                        copied.add(name)
+                    } catch (e: Exception) {
+                        warnings.add("Could not copy $name: " + e.message)
+                    }
+                }
+            }
+        }
+        return ImportOutcome(copied, warnings)
+    }
+
+    /**
+     * A picked file's display name, upper-cased, for the files-picker path.
+     * Returns null when the name is not a Dune II data file.
+     */
+    fun wantedName(displayName: String?): String? {
+        if (displayName == null) return null
+        val upper = displayName.uppercase(Locale.US)
+        return if (isWanted(upper)) upper else null
+    }
+
+    /** Only a plain file name (no separators) may land in the bundle folder. */
+    private fun isPlainName(name: String): Boolean =
+        name.isNotEmpty() && '/' !in name && '\\' !in name && name != "." && name != ".."
+
+    /** Opens a stream for one picked document. */
+    @Throws(IOException::class)
+    fun open(resolver: ContentResolver, uri: Uri): InputStream =
+        resolver.openInputStream(uri) ?: throw IOException("the file could not be opened")
+
+    /**
+     * Shows the import checklist: what is present, what is still missing, and
+     * what to do next. [onPickAgain] re-opens the folder picker, [onPickFiles]
+     * the files picker; [onDone] runs when the player dismisses the dialog
+     * with a complete set.
+     */
+    fun showChecklist(
+        context: Context,
+        result: CheckResult,
+        onPickAgain: () -> Unit,
+        onPickFiles: () -> Unit,
+        onDone: () -> Unit,
+    ) {
+        val text = StringBuilder()
+        if (result.isComplete) {
+            text.append("All Dune II data files are present — ready to play.")
+        } else {
+            text.append("Still missing: ").append(missingText(result)).append(".\n\n")
+            text.append(MINIMUM_NOTE)
+            text.append("\n\nPick your Dune II folder again to add the missing files.")
+        }
+        if (result.optionalMissing.isNotEmpty()) {
+            text.append("\n\nOptional, not needed to play: ")
+            text.append(result.optionalMissing.joinToString(", "))
+            text.append(".")
+        }
+        val builder = AlertDialog.Builder(context)
+            .setTitle("Dune II data files")
+            .setMessage(text.toString())
+            .setCancelable(false)
+        if (result.isComplete) {
+            builder.setPositiveButton("Play") { _, _ -> onDone() }
+        } else {
+            builder.setPositiveButton("Pick folder") { _, _ -> onPickAgain() }
+            builder.setNeutralButton("Pick files") { _, _ -> onPickFiles() }
+            builder.setNegativeButton("Later", null)
+        }
+        builder.show()
+    }
+}

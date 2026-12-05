@@ -1,13 +1,14 @@
-# Privacy Policy — WhereQ-DOSBox
+# Privacy Policy — Dune 2 Sandworm
 
 **Effective date:** 18 November 2026
-**Applies to:** WhereQ-DOSBox for Android, package `com.whereq.dosbox`, and
+**Applies to:** Dune 2 Sandworm for Android, package `com.jesse.dune2sandworm`, and
 every build published under that package name.
-**Developer:** WhereQ — <whereq@gmail.com>
-**This document:** [`docs/PRIVACY.md`](https://github.com/whereq/whereq-dosbox/blob/main/docs/PRIVACY.md)
-**Source code and licences:** <https://github.com/whereq/whereq-dosbox>
+**Developer:** Jesse Middleton — <https://github.com/XylonDrag>
+**This document:** [`docs/PRIVACY.md`](https://github.com/XylonDrag/whereq-dosbox/blob/main/docs/PRIVACY.md)
+**Source code and licences:** <https://github.com/XylonDrag/whereq-dosbox>
 
-This is the privacy policy for **WhereQ-DOSBox**, the Android port of DOSBox.
+This is the privacy policy for **Dune 2 Sandworm**, a fork of WhereQ-DOSBox
+(the Android port of DOSBox) pre-loaded with the Dune 2 Sandworm Update mod.
 The app links to this page from the footer of its launcher, and the release
 page for the app points at the copy in the repository.
 
@@ -19,14 +20,14 @@ the licence says anything about your data; this document does.
 
 ## The short version
 
-WhereQ-DOSBox **does not collect, transmit, share or sell any data**. It has
+Dune 2 Sandworm **does not collect, transmit, share or sell any data**. It has
 no network access at all: the app does not request the `INTERNET` permission,
 so it cannot send anything anywhere even if it wanted to. Everything the app
 writes stays on your device, in the place you chose for it.
 
 ## What the app stores, and where
 
-WhereQ-DOSBox writes only to your device's own storage:
+Dune 2 Sandworm writes only to your device's own storage:
 
 | What | Where | Why |
 |---|---|---|
@@ -37,7 +38,7 @@ WhereQ-DOSBox writes only to your device's own storage:
 
 The **durable saves folder** is the one place the app writes outside its own
 private storage. It is a folder *you* chose on your phone, through the
-system's own folder picker. WhereQ-DOSBox only writes save files into it, and
+system's own folder picker. Dune 2 Sandworm only writes save files into it, and
 it never reads, uploads or otherwise touches anything else in it. If you
 delete the app, the folder and everything in it stays exactly where it was —
 that is the point of it.
@@ -68,7 +69,7 @@ select there.
 
 ## Children
 
-WhereQ-DOSBox is not directed at children and is not part of a children's app
+Dune 2 Sandworm is not directed at children and is not part of a children's app
 category. It collects no data from anyone, children included.
 
 ## Third parties
@@ -88,9 +89,9 @@ delete on our side.
 
 On your side:
 
-* **Uninstalling WhereQ-DOSBox** removes everything in the app's private
+* **Uninstalling Dune 2 Sandworm** removes everything in the app's private
   storage — the installed bundles and the local save slots.
-* **The durable saves folder is yours.** WhereQ-DOSBox never deletes it.
+* **The durable saves folder is yours.** Dune 2 Sandworm never deletes it.
   Delete the folder, or the files in it, whenever you want; the app only
   writes new save files into it.
 * **To remove an individual game**, use *Remove* in the launcher.
@@ -98,9 +99,10 @@ On your side:
 ## Security
 
 Everything stays on your device, so there is no data in transit to protect
-and no server to attack. The app is signed with a release key held by the
-project; the published APK is checksummed next to the download link so you
-can verify that what you install is the file that was published.
+and no server to attack. A release build is signed with a release key held by
+the project; a debug build (such as this one) is signed with the debug key.
+The published APK is checksummed next to the download link so you can verify
+that what you install is the file that was published.
 
 ## Changes to this policy
 
@@ -113,7 +115,7 @@ public: every version of this document is one commit away.
 
 Questions about this policy:
 
-* **Email:** <whereq@gmail.com>
+* **GitHub:** <https://github.com/XylonDrag>
 * **This document:**
-  <https://github.com/whereq/whereq-dosbox/blob/main/docs/PRIVACY.md>
-* **Source code and licences:** <https://github.com/whereq/whereq-dosbox>
+  <https://github.com/XylonDrag/whereq-dosbox/blob/main/docs/PRIVACY.md>
+* **Source code and licences:** <https://github.com/XylonDrag/whereq-dosbox>
